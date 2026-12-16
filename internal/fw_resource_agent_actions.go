@@ -16,6 +16,7 @@ import (
 // --- wazuh_agent_restart -----------------------------------------------------
 
 type agentRestartModel struct {
+	actionTriggers
 	ID         types.String `tfsdk:"id"`
 	AgentsList types.List   `tfsdk:"agents_list"`
 	actionResultCode
@@ -28,6 +29,7 @@ func newAgentRestartResource() resource.Resource {
 			"The restart is sent when the resource is created and again whenever agents_list changes; destroying the resource does nothing.",
 		attributes: mergeAttributes(map[string]schema.Attribute{
 			"id":          idAttribute("Time the restart was requested."),
+			"triggers":    triggersAttribute(),
 			"agents_list": stringListAttribute("IDs of the agents to restart (e.g. [\"001\", \"002\"]). Omit to restart every agent.", false, true),
 		}, resultAttributes("agents", true)),
 		run: func(ctx context.Context, c *APIClient, m *agentRestartModel, diags *diag.Diagnostics) {
@@ -58,6 +60,7 @@ func newAgentRestartResource() resource.Resource {
 // --- wazuh_agent_restart_group -----------------------------------------------
 
 type agentRestartGroupModel struct {
+	actionTriggers
 	ID      types.String `tfsdk:"id"`
 	GroupID types.String `tfsdk:"group_id"`
 	actionResultCode
@@ -70,6 +73,7 @@ func newAgentRestartGroupResource() resource.Resource {
 			"The restart is sent when the resource is created and again whenever group_id changes.",
 		attributes: mergeAttributes(map[string]schema.Attribute{
 			"id":       idAttribute("Group and time of the restart (<group_id>-<timestamp>)."),
+			"triggers": triggersAttribute(),
 			"group_id": requiredString("Name of the group whose agents are restarted.", true),
 		}, resultAttributes("agents", true)),
 		run: func(ctx context.Context, c *APIClient, m *agentRestartGroupModel, diags *diag.Diagnostics) {
@@ -89,6 +93,7 @@ func newAgentRestartGroupResource() resource.Resource {
 // --- wazuh_agent_reconnect ---------------------------------------------------
 
 type agentReconnectModel struct {
+	actionTriggers
 	ID         types.String `tfsdk:"id"`
 	AgentsList types.List   `tfsdk:"agents_list"`
 	actionResultCode
@@ -102,6 +107,7 @@ func newAgentReconnectResource() resource.Resource {
 		wazuh4Only: "Agents of Wazuh 5.0 reconnect over HTTPS by themselves; use wazuh_agent_reload or wazuh_agent_restart instead.",
 		attributes: mergeAttributes(map[string]schema.Attribute{
 			"id":          idAttribute("Time the reconnection was requested."),
+			"triggers":    triggersAttribute(),
 			"agents_list": stringListAttribute("IDs of the agents to reconnect. Omit to reconnect every agent.", false, true),
 		}, resultAttributes("agents", true)),
 		run: func(ctx context.Context, c *APIClient, m *agentReconnectModel, diags *diag.Diagnostics) {
@@ -124,6 +130,7 @@ func newAgentReconnectResource() resource.Resource {
 // --- wazuh_agent_node_restart ------------------------------------------------
 
 type agentNodeRestartModel struct {
+	actionTriggers
 	ID     types.String `tfsdk:"id"`
 	NodeID types.String `tfsdk:"node_id"`
 	actionResultCode
@@ -135,8 +142,9 @@ func newAgentNodeRestartResource() resource.Resource {
 		description: "Restarts every agent connected to a cluster node (PUT /agents/node/{node_id}/restart). Wazuh 4.x only.",
 		wazuh4Only:  "Use wazuh_agent_restart with the IDs of the node's agents (data source wazuh_agents with node_name).",
 		attributes: mergeAttributes(map[string]schema.Attribute{
-			"id":      idAttribute("Node and time of the restart (<node_id>-<timestamp>)."),
-			"node_id": requiredString("Name of the cluster node whose agents are restarted.", true),
+			"id":       idAttribute("Node and time of the restart (<node_id>-<timestamp>)."),
+			"triggers": triggersAttribute(),
+			"node_id":  requiredString("Name of the cluster node whose agents are restarted.", true),
 		}, resultAttributes("agents", true)),
 		run: func(ctx context.Context, c *APIClient, m *agentNodeRestartModel, diags *diag.Diagnostics) {
 			node := m.NodeID.ValueString()
@@ -181,6 +189,7 @@ func affectedItemsAttribute() schema.ListAttribute {
 }
 
 type agentUpgradeModel struct {
+	actionTriggers
 	ID             types.String `tfsdk:"id"`
 	AgentsList     types.List   `tfsdk:"agents_list"`
 	WPKRepo        types.String `tfsdk:"wpk_repo"`
@@ -199,6 +208,7 @@ func newAgentUpgradeResource() resource.Resource {
 			"is created and again whenever an argument changes.",
 		attributes: mergeAttributes(map[string]schema.Attribute{
 			"id":              idAttribute("Time the upgrade was requested."),
+			"triggers":        triggersAttribute(),
 			"agents_list":     stringListAttribute("IDs of the agents to upgrade (e.g. [\"001\", \"002\"]), or [\"all\"] for every agent.", true, true),
 			"wpk_repo":        optionalString("WPK repository to download the packages from. Empty uses the Wazuh default.", true),
 			"upgrade_version": optionalString("Wazuh version to upgrade to (e.g. \"4.14.1\"). Empty upgrades to the manager's version.", true),
@@ -234,6 +244,7 @@ func newAgentUpgradeResource() resource.Resource {
 }
 
 type agentUpgradeCustomModel struct {
+	actionTriggers
 	ID            types.String `tfsdk:"id"`
 	AgentsList    types.List   `tfsdk:"agents_list"`
 	FilePath      types.String `tfsdk:"file_path"`
@@ -249,6 +260,7 @@ func newAgentUpgradeCustomResource() resource.Resource {
 			"created when the resource is created and again whenever an argument changes.",
 		attributes: mergeAttributes(map[string]schema.Attribute{
 			"id":             idAttribute("Time the upgrade was requested."),
+			"triggers":       triggersAttribute(),
 			"agents_list":    stringListAttribute("IDs of the agents to upgrade (e.g. [\"001\", \"002\"]), or [\"all\"] for every agent.", true, true),
 			"file_path":      requiredString("Path of the WPK file on the manager (inside the Wazuh installation directory).", true),
 			"installer":      optionalString("Installation script of the WPK (e.g. upgrade.sh or upgrade.bat). Empty uses the Wazuh default.", true),

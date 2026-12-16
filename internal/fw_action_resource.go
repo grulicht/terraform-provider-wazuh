@@ -7,6 +7,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/mapplanmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
@@ -138,6 +140,22 @@ type actionResult struct {
 	TotalAffected types.Int64  `tfsdk:"total_affected"`
 	TotalFailed   types.Int64  `tfsdk:"total_failed"`
 	Timestamp     types.String `tfsdk:"timestamp"`
+}
+
+// actionTriggers is the triggers argument of the action resources: any change
+// of the map sends the action again (e.g. a restart after a configuration
+// change: triggers = { config = sha1(...) }).
+type actionTriggers struct {
+	Triggers types.Map `tfsdk:"triggers"`
+}
+
+func triggersAttribute() schema.MapAttribute {
+	return schema.MapAttribute{
+		Optional:      true,
+		ElementType:   types.StringType,
+		Description:   "Arbitrary values; changing any of them sends the request again (for example the hash of a configuration the request applies).",
+		PlanModifiers: []planmodifier.Map{mapplanmodifier.RequiresReplace()},
+	}
 }
 
 // actionResultCode is actionResult with error_code.

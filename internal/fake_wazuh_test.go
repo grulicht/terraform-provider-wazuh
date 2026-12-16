@@ -135,6 +135,15 @@ func init() {
 	})
 	fakeOn("GET", "/groups", func(f *fakeWazuh, w http.ResponseWriter, r *http.Request, _ []string) {
 		var items []any
+		if ids(r, "groups_list") == nil {
+			for _, g := range sortedKeys(f.groups) {
+				if strings.Contains(g, r.URL.Query().Get("search")) {
+					items = append(items, map[string]any{"name": g, "count": 0, "configSum": "abc", "mergedSum": "def"})
+				}
+			}
+			ok(w, items...)
+			return
+		}
 		for _, g := range ids(r, "groups_list") {
 			if _, exists := f.groups[g]; exists {
 				items = append(items, map[string]any{"name": g, "count": 0})
@@ -181,6 +190,16 @@ func init() {
 			return
 		}
 		RespondString(200, "text/plain", conf)(w, nil)
+	})
+
+	fakeOn("GET", "/groups/([^/]+)/agents", func(f *fakeWazuh, w http.ResponseWriter, _ *http.Request, p []string) {
+		var items []any
+		for _, id := range sortedKeys(f.agents) {
+			if contains(f.agents[id].Groups, p[1]) {
+				items = append(items, map[string]any{"id": id})
+			}
+		}
+		ok(w, items...)
 	})
 
 	// --- agents ---
@@ -473,6 +492,62 @@ func init() {
 			return
 		}
 		RespondString(200, "application/xml", conf)(w, nil)
+	})
+
+	// --- cluster, ruleset listings, enrollment tokens ---
+	fakeOn("GET", "/cluster/nodes", func(_ *fakeWazuh, w http.ResponseWriter, _ *http.Request, _ []string) {
+		ok(w, map[string]any{"name": "node01", "type": "master", "version": "4.14.11", "ip": "10.0.0.1"},
+			map[string]any{"name": "node02", "type": "worker", "version": "4.14.11", "ip": "10.0.0.2"})
+	})
+	fakeOn("GET", "/cluster/configuration/validation", func(_ *fakeWazuh, w http.ResponseWriter, _ *http.Request, _ []string) {
+		RespondJSON(200, map[string]any{"data": map[string]any{
+			"affected_items": []any{map[string]any{"name": "node01", "status": "OK"}}, "total_affected_items": 1,
+			"failed_items":       []any{map[string]any{"error": map[string]any{"code": 1908, "message": "Error validating configuration"}, "id": []string{"node02"}}},
+			"total_failed_items": 1,
+		}, "message": "Validation was successfully checked in some nodes", "error": 1})(w, nil)
+	})
+	fakeOn("GET", "/(rules|decoders|lists)", func(_ *fakeWazuh, w http.ResponseWriter, r *http.Request, p []string) {
+		item := map[string]any{"filename": "local_" + p[1] + ".xml", "relative_dirname": "etc/" + p[1], "status": "enabled"}
+		if p[1] == "rules" {
+			item["id"] = 100001
+			item["level"] = 5
+			item["description"] = "local rule"
+			item["groups"] = []string{"local", "syslog"}
+		} else {
+			item["name"] = "local"
+		}
+		if fn := r.URL.Query().Get("filename"); fn != "" && fn != item["filename"] {
+			ok(w)
+			return
+		}
+		ok(w, item)
+	})
+	fakeOn("POST", "/agents/enrollment-tokens", func(f *fakeWazuh, w http.ResponseWriter, r *http.Request, _ []string) {
+		b := jsonBody(r)
+		f.nextToken++
+		id := fmt.Sprintf("tok-%d", f.nextToken)
+		t := map[string]any{"id": id, "address": b["address"], "expires": "2027-01-15T00:00:00+00:00", "max_uses": 0, "uses": 0, "revoked": false, "description": ""}
+		if v, has := b["max_uses"]; has {
+			t["max_uses"] = v
+		}
+		if v, has := b["description"]; has {
+			t["description"] = v
+		}
+		f.tokens[id] = t
+		RespondJSON(200, map[string]any{"data": map[string]any{"token": "secret-" + id, "id": id, "address": b["address"], "expires": t["expires"], "pin_hex": "ab12"}, "error": 0})(w, r)
+	})
+	fakeOn("GET", "/agents/enrollment-tokens", func(f *fakeWazuh, w http.ResponseWriter, _ *http.Request, _ []string) {
+		var items []any
+		for _, id := range sortedKeys(f.tokens) {
+			items = append(items, f.tokens[id])
+		}
+		ok(w, items...)
+	})
+	fakeOn("DELETE", "/agents/enrollment-tokens/([^/]+)", func(f *fakeWazuh, w http.ResponseWriter, _ *http.Request, p []string) {
+		if t, exists := f.tokens[p[1]]; exists {
+			t["revoked"] = true
+		}
+		ok(w, p[1])
 	})
 
 	// --- one-off actions: a generic success ---

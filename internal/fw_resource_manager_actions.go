@@ -25,6 +25,7 @@ func unixID(prefix string) string { return fmt.Sprintf("%s-%d", prefix, time.Now
 // --- wazuh_manager_restart ---------------------------------------------------
 
 type managerRestartModel struct {
+	actionTriggers
 	ID types.String `tfsdk:"id"`
 	actionResult
 }
@@ -35,7 +36,8 @@ func newManagerRestartResource() resource.Resource {
 		description: "Restarts the Wazuh manager (PUT /manager/restart). Wazuh 4.x only; on Wazuh 5.0 use wazuh_node_restart.",
 		wazuh4Only:  hintManagerAction,
 		attributes: mergeAttributes(map[string]schema.Attribute{
-			"id": idAttribute("Time the restart was requested."),
+			"id":       idAttribute("Time the restart was requested."),
+			"triggers": triggersAttribute(),
 		}, resultAttributes("managers", false)),
 		run: func(ctx context.Context, c *APIClient, m *managerRestartModel, diags *diag.Diagnostics) {
 			out, err := doWazuhStrict[any](ctx, c, http.MethodPut, "/manager/restart", nil, nil)
@@ -52,6 +54,7 @@ func newManagerRestartResource() resource.Resource {
 // --- wazuh_node_restart ------------------------------------------------------
 
 type nodesActionModel struct {
+	actionTriggers
 	ID        types.String `tfsdk:"id"`
 	NodesList types.List   `tfsdk:"nodes_list"`
 	actionResult
@@ -64,6 +67,7 @@ func newNodeRestartResource() resource.Resource {
 			"every Wazuh 5.0 server is a cluster node. The restart is sent again whenever nodes_list changes.",
 		attributes: mergeAttributes(map[string]schema.Attribute{
 			"id":         idAttribute("Time the restart was requested (node-restart-<unix time>)."),
+			"triggers":   triggersAttribute(),
 			"nodes_list": stringListAttribute("Names of the nodes to restart. Omit to restart every node.", false, true),
 		}, resultAttributes("nodes", false)),
 		importAttr: "id",
@@ -91,6 +95,7 @@ func newNodeAnalysisdReloadResource() resource.Resource {
 		wazuh4Only: "Use wazuh_cluster_reload, which reloads the configuration of the 5.0 cluster nodes.",
 		attributes: mergeAttributes(map[string]schema.Attribute{
 			"id":         idAttribute("Time the reload was requested (analysisd-reload-<unix time>)."),
+			"triggers":   triggersAttribute(),
 			"nodes_list": stringListAttribute("Names of the nodes to reload. Omit to reload every node.", false, true),
 		}, resultAttributes("nodes", false)),
 		importAttr: "id",
@@ -117,7 +122,8 @@ func newManagerAnalysisdReloadResource() resource.Resource {
 			"e.g. after changing rules or decoders. Wazuh 4.x only; a 4.x cluster uses wazuh_node_analysisd_reload.",
 		wazuh4Only: "Use wazuh_cluster_reload.",
 		attributes: mergeAttributes(map[string]schema.Attribute{
-			"id": idAttribute("Time the reload was requested."),
+			"id":       idAttribute("Time the reload was requested."),
+			"triggers": triggersAttribute(),
 		}, resultAttributes("managers", false)),
 		run: func(ctx context.Context, c *APIClient, m *managerRestartModel, diags *diag.Diagnostics) {
 			out, err := doWazuhStrict[any](ctx, c, http.MethodPut, "/manager/analysisd/reload", nil, nil)
@@ -134,6 +140,7 @@ func newManagerAnalysisdReloadResource() resource.Resource {
 // --- wazuh_event -------------------------------------------------------------
 
 type eventModel struct {
+	actionTriggers
 	ID     types.String `tfsdk:"id"`
 	Events types.List   `tfsdk:"events"`
 	actionResult
@@ -147,8 +154,9 @@ func newEventResource() resource.Resource {
 		description: "Sends events to analysisd (POST /events). Wazuh 4.x only. The events are sent again whenever the list changes.",
 		wazuh4Only:  hintRemoved,
 		attributes: mergeAttributes(map[string]schema.Attribute{
-			"id":     idAttribute("Time the events were sent (events-<unix time>)."),
-			"events": events,
+			"id":       idAttribute("Time the events were sent (events-<unix time>)."),
+			"triggers": triggersAttribute(),
+			"events":   events,
 		}, resultAttributes("events", false)),
 		importAttr: "id",
 		run: func(ctx context.Context, c *APIClient, m *eventModel, diags *diag.Diagnostics) {
@@ -167,6 +175,7 @@ func newEventResource() resource.Resource {
 // --- wazuh_active_response ---------------------------------------------------
 
 type activeResponseModel struct {
+	actionTriggers
 	ID            types.String `tfsdk:"id"`
 	Command       types.String `tfsdk:"command"`
 	Arguments     types.List   `tfsdk:"arguments"`
@@ -183,6 +192,7 @@ func newActiveResponseResource() resource.Resource {
 		wazuh4Only:  hintRemoved,
 		attributes: map[string]schema.Attribute{
 			"id":             idAttribute("Command and time of the run (<command>-<unix time>)."),
+			"triggers":       triggersAttribute(),
 			"command":        requiredString("Active response command to run, as defined in the manager configuration. A name starting with '!' runs a script.", true),
 			"arguments":      stringListAttribute("Arguments of the command.", false, true),
 			"agents_list":    stringListAttribute("IDs of the agents to run the command on. Omit to run it on every agent.", false, true),
@@ -215,6 +225,7 @@ func newActiveResponseResource() resource.Resource {
 // --- wazuh_logtest -----------------------------------------------------------
 
 type logtestModel struct {
+	actionTriggers
 	ID        types.String `tfsdk:"id"`
 	LogFormat types.String `tfsdk:"log_format"`
 	Location  types.String `tfsdk:"location"`
@@ -235,6 +246,7 @@ func newLogtestResource() resource.Resource {
 		wazuh4Only: hintRemoved,
 		attributes: map[string]schema.Attribute{
 			"id":         idAttribute("Logtest session token."),
+			"triggers":   triggersAttribute(),
 			"log_format": requiredString("Log format of the event (e.g. syslog, json, eventchannel, command).", true),
 			"location":   requiredString("Location (path) the event comes from.", true),
 			"event":      requiredString("Event (log line) to test.", true),
@@ -315,6 +327,7 @@ func newLogtestResource() resource.Resource {
 // --- wazuh_rootcheck / wazuh_syscheck ----------------------------------------
 
 type scanModel struct {
+	actionTriggers
 	ID                   types.String `tfsdk:"id"`
 	AgentID              types.String `tfsdk:"agent_id"`
 	ScanMessage          types.String `tfsdk:"scan_message"`
@@ -336,6 +349,7 @@ func newScanResource(name, endpoint, what string) resource.Resource {
 		wazuh4Only: "Wazuh 5.0 stores " + what + " findings in the Wazuh indexer, outside the server API.",
 		attributes: map[string]schema.Attribute{
 			"id":                     idAttribute("Agent ID."),
+			"triggers":               triggersAttribute(),
 			"agent_id":               requiredString("ID of the agent to scan (e.g. \"001\").", true),
 			"scan_message":           stableString("Message Wazuh returned when the scan was started."),
 			"scan_total_affected":    computedInt64("Number of agents the scan was started on."),
