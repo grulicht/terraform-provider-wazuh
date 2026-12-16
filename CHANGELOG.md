@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.0.0 (unreleased)
+## 2.0.0 (2026-12-16)
 
 Version 2 is a rewrite on terraform-plugin-framework that supports Wazuh 4.14 and 5.0 and covers the whole Wazuh
 server API. Configurations, state and import IDs of v1.0.0 keep working: existing configurations plan no change
