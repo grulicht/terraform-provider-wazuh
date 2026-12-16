@@ -266,3 +266,37 @@ func newAgentVulnerabilityScanResource() resource.Resource {
 		},
 	}}
 }
+
+// --- wazuh_enrollment_tokens_purge -------------------------------------------
+
+type tokensPurgeModel struct {
+	actionTriggers
+	ID     types.String `tfsdk:"id"`
+	Status types.String `tfsdk:"status"`
+	actionResult
+}
+
+func newEnrollmentTokensPurgeResource() resource.Resource {
+	status := optionalStringDefault("Tokens to remove: \"dead\" (revoked, expired or used up; the default) or \"all\" (every token, usable ones included).", "dead", true)
+	status.Validators = []validator.String{stringvalidator.OneOf("dead", "all")}
+	return &actionResource[tokensPurgeModel]{spec: actionSpec[tokensPurgeModel]{
+		name: "enrollment_tokens_purge",
+		description: "Removes enrollment tokens from the manager's store (DELETE /agents/enrollment-tokens, Wazuh 5.0). Revoking keeps a " +
+			"token listed; purging removes it. Use triggers to purge again.",
+		wazuh5Only: true,
+		attributes: mergeAttributes(map[string]schema.Attribute{
+			"id":       idAttribute("Time the purge was requested."),
+			"triggers": triggersAttribute(),
+			"status":   status,
+		}, resultAttributes("tokens", false)),
+		run: func(ctx context.Context, c *APIClient, m *tokensPurgeModel, diags *diag.Diagnostics) {
+			out, err := doWazuhStrict[string](ctx, c, http.MethodDelete, "/agents/enrollment-tokens", values("status", m.Status.ValueString()), nil)
+			if err != nil {
+				diags.AddError("Unable to purge the enrollment tokens", err.Error())
+				return
+			}
+			recordResult(&m.actionResult, out)
+			m.ID = types.StringValue(nowCompact())
+		},
+	}}
+}

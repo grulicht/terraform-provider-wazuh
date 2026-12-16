@@ -587,3 +587,35 @@ func (r *securityConfigResource) Delete(ctx context.Context, _ resource.DeleteRe
 func (r *securityConfigResource) ImportState(ctx context.Context, _ resource.ImportStateRequest, resp *resource.ImportStateResponse) {
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), securityConfigID)...)
 }
+
+// --- wazuh_api_tokens_revoke -------------------------------------------------
+
+type tokensRevokeModel struct {
+	actionTriggers
+	ID      types.String `tfsdk:"id"`
+	Message types.String `tfsdk:"message"`
+}
+
+func newAPITokensRevokeResource() resource.Resource {
+	return &actionResource[tokensRevokeModel]{spec: actionSpec[tokensRevokeModel]{
+		name: "api_tokens_revoke",
+		description: "Revokes every token of the Wazuh API (PUT /security/user/revoke), e.g. after a password leak: every client has to " +
+			"log in again (the provider does so by itself). Use triggers to revoke again.",
+		attributes: map[string]schema.Attribute{
+			"id":       idAttribute("Time the tokens were revoked."),
+			"triggers": triggersAttribute(),
+			"message":  computedString("Message Wazuh returned for the request."),
+		},
+		run: func(ctx context.Context, c *APIClient, m *tokensRevokeModel, diags *diag.Diagnostics) {
+			var out struct {
+				Message string `json:"message"`
+			}
+			if err := doJSON(ctx, c, http.MethodPut, "/security/user/revoke", nil, nil, &out); err != nil {
+				diags.AddError("Unable to revoke the API tokens", err.Error())
+				return
+			}
+			m.Message = types.StringValue(out.Message)
+			m.ID = types.StringValue(nowCompact())
+		},
+	}}
+}

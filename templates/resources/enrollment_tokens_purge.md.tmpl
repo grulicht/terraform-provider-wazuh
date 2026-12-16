@@ -1,0 +1,22 @@
+---
+page_title: "{{ .Name }} {{ .Type }} - {{ .RenderedProviderName }}"
+subcategory: ""
+description: |-
+{{ .Description | plainmarkdown | trimspace | prefixlines "  " }}
+---
+
+# {{ .Name }} ({{ .Type }})
+
+{{ .Description | trimspace }}
+
+> **Wazuh 5.0 or later.** This resource sends a one-off request, again whenever an argument or `triggers` changes.
+
+## Example Usage
+
+```terraform
+resource "wazuh_enrollment_tokens_purge" "weekly" {
+  triggers = { week = formatdate("YYYY-ww", plantimestamp()) }
+}
+```
+
+{{ .SchemaMarkdown | trimspace }}

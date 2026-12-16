@@ -275,6 +275,8 @@ type agentsModel struct {
 	Version    types.String     `tfsdk:"version"`
 	Search     types.String     `tfsdk:"search"`
 	Query      types.String     `tfsdk:"q"`
+	Outdated   types.Bool       `tfsdk:"outdated"`
+	NoGroup    types.Bool       `tfsdk:"no_group"`
 	IDs        types.List       `tfsdk:"ids"`
 	Agents     []agentItemModel `tfsdk:"agents"`
 }
@@ -292,6 +294,8 @@ func newAgentsDataSource() datasource.DataSource {
 			"version":     dsOptional("Only agents of this version (e.g. \"Wazuh v4.14.1\")."),
 			"search":      dsOptional("Only agents with a field containing this text."),
 			"q":           dsOptional("Wazuh query language filter (e.g. \"os.platform=ubuntu;status=active\")."),
+			"outdated":    schema.BoolAttribute{Optional: true, Description: "Only agents older than the manager (GET /agents/outdated)."},
+			"no_group":    schema.BoolAttribute{Optional: true, Description: "Only agents without a group (GET /agents/no_group)."},
 			"ids":         dsStrings("IDs of the agents found."),
 			"agents":      dsList("Agents found.", agentItemAttributes(dsComputed("ID of the agent."), dsComputed("Name of the agent."))),
 		},
@@ -300,7 +304,17 @@ func newAgentsDataSource() datasource.DataSource {
 				"status": m.Status, "group": m.Group, "name": m.Name, "os.platform": m.OSPlatform,
 				"version": m.Version, "search": m.Search, "q": m.Query,
 			})
-			agents, err := listAll[wazuhAgent](ctx, c, "/agents", q)
+			endpoint := "/agents"
+			switch {
+			case m.Outdated.ValueBool() && m.NoGroup.ValueBool():
+				diags.AddError("Conflicting filters", "Set outdated or no_group, not both.")
+				return
+			case m.Outdated.ValueBool():
+				endpoint = "/agents/outdated"
+			case m.NoGroup.ValueBool():
+				endpoint = "/agents/no_group"
+			}
+			agents, err := listAll[wazuhAgent](ctx, c, endpoint, q)
 			if err != nil && !isAPINotFound(err) {
 				diags.AddError("Unable to list the agents", err.Error())
 				return

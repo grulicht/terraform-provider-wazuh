@@ -42,6 +42,10 @@ linters:
           - gosec
         path: _test\.go
         text: G101
+      # Test tables grow with append; preallocating them adds nothing.
+      - linters:
+          - prealloc
+        path: _test\.go
     paths:
       - docker
       - e2e-tests

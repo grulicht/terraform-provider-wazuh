@@ -51,6 +51,9 @@ var frameworkResources = []func() resource.Resource{
 	newAgentReloadResource,
 	newClusterReloadResource,
 	newAgentVulnerabilityScanResource,
+	newEnrollmentTokensPurgeResource,
+
+	newAPITokensRevokeResource,
 }
 
 var frameworkDataSources = []func() datasource.DataSource{
@@ -76,4 +79,14 @@ var frameworkDataSources = []func() datasource.DataSource{
 	func() datasource.DataSource { return newRulesetListDataSource("decoders", "decoders", "decoders") },
 	func() datasource.DataSource { return newRulesetListDataSource("cdb_lists", "lists", "CDB lists") },
 	newEnrollmentTokensDataSource,
+	newManagerInfoDataSource,
+	newManagerStatusDataSource,
+	newClusterStatusDataSource,
+	newAgentsSummaryDataSource,
+	newCurrentUserDataSource,
+	newManagerVersionCheckDataSource,
+}
+
+func init() {
+	frameworkDataSources = append(frameworkDataSources, jsonDataSources()...)
 }

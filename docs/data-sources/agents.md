@@ -28,7 +28,9 @@ resource "wazuh_agent_restart" "web" {
 
 - `group` (String) Only agents of this group.
 - `name` (String) Only agents with this name.
+- `no_group` (Boolean) Only agents without a group (GET /agents/no_group).
 - `os_platform` (String) Only agents on this platform (e.g. ubuntu, windows).
+- `outdated` (Boolean) Only agents older than the manager (GET /agents/outdated).
 - `q` (String) Wazuh query language filter (e.g. "os.platform=ubuntu;status=active").
 - `search` (String) Only agents with a field containing this text.
 - `status` (String) Only agents with this status: active, pending, never_connected or disconnected (comma separated for several).
