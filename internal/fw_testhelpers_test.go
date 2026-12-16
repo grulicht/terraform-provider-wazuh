@@ -12,8 +12,13 @@ import (
 )
 
 func init() {
-	// Retries back off for milliseconds in tests.
+	// Retries back off for milliseconds in unit tests; acceptance tests keep
+	// the real delays (a Wazuh restart takes seconds).
+	if os.Getenv("TF_ACC") != "" {
+		return
+	}
 	retryBaseDelay = 10 * time.Millisecond
+	rateLimitMinDelay = 20 * time.Millisecond
 }
 
 // testProtoV5Factories runs the provider as Terraform sees it.

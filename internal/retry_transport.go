@@ -21,6 +21,11 @@ var retryBaseDelay = time.Second
 // retryMaxDelay caps a single backoff step, including a server's Retry-After.
 const retryMaxDelay = 30 * time.Second
 
+// rateLimitMinDelay is the shortest wait after a 429 without Retry-After:
+// Wazuh limits requests per minute (max_request_per_minute) and does not say
+// when the window ends. A variable so tests can shorten it.
+var rateLimitMinDelay = 15 * time.Second
+
 // maxPeekBody bounds how much of a 500 response is read to look for Wazuh's
 // "daemons not ready" error code.
 const maxPeekBody = 64 << 10
@@ -34,7 +39,8 @@ const maxPeekBody = 64 << 10
 //     request away before any handler runs, so any method is retried;
 //   - 500 with error 1017 ("Some Wazuh daemons are not ready yet") is
 //     answered while the manager restarts, before the request is processed,
-//     so any method is retried;
+//     so any method is retried; any other 500 only for safe methods (GET,
+//     HEAD, OPTIONS), which the API also answers while it restarts;
 //   - 503 means the server turned the request away, so idempotent methods
 //     (GET, HEAD, OPTIONS, PUT, DELETE) are retried;
 //   - 502, 504 and a dropped connection leave it open whether Wazuh acted on
@@ -153,7 +159,7 @@ func shouldRetry(method string, resp *http.Response, err error) bool {
 	case http.StatusTooManyRequests:
 		return true
 	case http.StatusInternalServerError:
-		return isDaemonsNotReady(resp)
+		return safe || isDaemonsNotReady(resp)
 	case http.StatusServiceUnavailable:
 		return idempotent
 	case http.StatusBadGateway, http.StatusGatewayTimeout:
@@ -185,12 +191,15 @@ func isDaemonsNotReady(resp *http.Response) bool {
 }
 
 // retryDelay doubles retryBaseDelay per attempt, or follows a Retry-After
-// given in seconds; both are capped at retryMaxDelay.
+// given in seconds; both are capped at retryMaxDelay. A 429 without
+// Retry-After waits at least rateLimitMinDelay.
 func retryDelay(attempt int, resp *http.Response) time.Duration {
 	delay := retryBaseDelay << attempt
 	if resp != nil {
 		if secs, err := strconv.Atoi(resp.Header.Get("Retry-After")); err == nil && secs >= 0 {
 			delay = time.Duration(secs) * time.Second
+		} else if resp.StatusCode == http.StatusTooManyRequests && delay < rateLimitMinDelay {
+			delay = rateLimitMinDelay
 		}
 	}
 	if delay > retryMaxDelay || delay < 0 {

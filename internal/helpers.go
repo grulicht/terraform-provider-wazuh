@@ -61,10 +61,11 @@ func (e *apiError) Error() string {
 // notFoundCodes are the Wazuh error codes (framework/wazuh/core/exception.py)
 // meaning the requested object does not exist: a file (1006, 1906), a rules,
 // decoders or CDB list file (1415, 1503, 1802), an agent (1701), a group
-// (1710), a node (1730, 3022), an RBAC role, policy or security rule (4002,
-// 4007, 4022), a relation between them (4010, 4016, 4024) or a user (5001).
+// (1710), an agent's membership of a group (1734), a node (1730, 3022), an
+// RBAC role, policy or security rule (4002, 4007, 4022), a relation between
+// them (4010, 4016, 4024) or a user (5001).
 var notFoundCodes = map[int]bool{
-	1006: true, 1415: true, 1503: true, 1701: true, 1710: true, 1730: true, 1802: true, 1906: true,
+	1006: true, 1415: true, 1503: true, 1701: true, 1710: true, 1730: true, 1734: true, 1802: true, 1906: true,
 	3022: true, 4002: true, 4007: true, 4010: true, 4016: true, 4022: true, 4024: true, 5001: true,
 }
 

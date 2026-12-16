@@ -62,6 +62,13 @@ func TestClient_RetriesDaemonsNotReady(t *testing.T) {
 		RespondJSON(200, map[string]any{"error": 0})(w, r)
 	})
 	m.On("PUT", "/broken", RespondJSON(500, map[string]any{"title": "Wazuh Error", "detail": "boom", "error": 1000}))
+	m.On("GET", "/flaky", func(w http.ResponseWriter, r *http.Request) {
+		if m.CountRequests("GET", "/flaky") == 1 {
+			RespondJSON(500, map[string]any{"title": "Internal Server Error"})(w, r)
+			return
+		}
+		RespondJSON(200, map[string]any{"error": 0})(w, r)
+	})
 	c := testClient(t, m, 3)
 	if err := doJSON(context.Background(), c, http.MethodPost, "/groups", nil, map[string]string{"group_id": "x"}, nil); err != nil {
 		t.Fatal(err)
@@ -75,6 +82,9 @@ func TestClient_RetriesDaemonsNotReady(t *testing.T) {
 	}
 	if !regexp.MustCompile(`status 500: Wazuh Error: boom \(Wazuh error 1000\)`).MatchString(err.Error()) {
 		t.Fatalf("error text: %v", err)
+	}
+	if err := doJSON(context.Background(), c, http.MethodGet, "/flaky", nil, nil, nil); err != nil {
+		t.Fatalf("a GET answered 500 was not retried: %v", err)
 	}
 }
 

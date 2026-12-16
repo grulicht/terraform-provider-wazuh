@@ -87,7 +87,7 @@ func newEnrollmentTokenResource() resource.Resource {
 			"no_credential": optionalBool("Mint a token without credential (address and pin only): it points an agent at the manager but cannot authenticate the enrollment.", false, true),
 			"token":         schema.StringAttribute{Computed: true, Sensitive: true, Description: "Token text the agent enrolls with.", PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()}},
 			"expires":       stableString("Expiry time of the token (RFC 3339)."),
-			"pin_hex":       stableString("SHA-256 pin of the manager CA the token carries."),
+			"pin_hex":       stableString("SHA-256 pin of the manager CA the token carries. Wazuh returns it at minting only, so an imported token has none."),
 			"uses":          computedInt64("Enrollments made with the token so far."),
 		},
 		importAttr: "id",
@@ -143,7 +143,7 @@ func newEnrollmentTokenResource() resource.Resource {
 					m.Token = types.StringNull()
 				}
 				if m.PinHex.IsNull() || m.PinHex.IsUnknown() {
-					m.PinHex = types.StringValue(t.PinHex)
+					m.PinHex = stringOrNull(t.PinHex)
 				}
 				for _, b := range []*types.Bool{&m.EmbedCA, &m.NoCredential} {
 					if b.IsNull() {
