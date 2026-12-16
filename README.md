@@ -200,6 +200,12 @@ Terraform 1.10+ / OpenTofu 1.11+, never stored in the plan or state:
 [`wazuh_agent_key`](docs/ephemeral-resources/agent_key.md), [`wazuh_api_token`](docs/ephemeral-resources/api_token.md), [`wazuh_enrollment_token`](docs/ephemeral-resources/enrollment_token.md). `wazuh_user` and `wazuh_agent` also take
 their secrets as write-only arguments (`password_wo`, `key_wo`).
 
+## Import and terraform query
+
+Agents, groups, users, roles, policies and security rules have a resource identity (import blocks by identity,
+Terraform 1.12+) and a list resource: `terraform query` (Terraform 1.14+) lists the existing objects and
+`-generate-config-out` writes their `import` blocks and configuration, e.g. to take over an existing Wazuh.
+
 ## Wazuh API coverage
 
 Every operation of the Wazuh server API of 4.14.11 and 5.0.0 is covered, apart from 8 left out with a reason in
@@ -207,6 +213,8 @@ Every operation of the Wazuh server API of 4.14.11 and 5.0.0 is covered, apart f
 release weekly.
 
 ## Upgrading from v1
+
+See the [changelog](CHANGELOG.md) for everything v2 adds and changes.
 
 v2 keeps the configuration syntax, the state and the import IDs of v1.0.0, so existing configurations plan no change.
 What changed is listed in the [provider documentation](docs/index.md#upgrading-from-v1): mainly, a request Wazuh
