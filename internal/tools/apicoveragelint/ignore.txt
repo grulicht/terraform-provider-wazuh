@@ -1,0 +1,11 @@
+# Operations of the Wazuh server API the provider leaves out on purpose, one
+# per line: METHOD /path  # reason. apicoveragelint fails on an operation that
+# is neither called by the unit tests nor listed here.
+POST /agents  # wazuh_agent registers with POST /agents/insert, which takes the same name and IP plus ID, key and force
+POST /agents/insert/quick  # wazuh_agent registers with POST /agents/insert, which also takes the IP, ID, key and force
+DELETE /agents/{agent_id}/group  # wazuh_agent_group removes only the groups it assigned (DELETE /agents/{agent_id}/group/{group_id})
+DELETE /experimental/rootcheck  # clears the rootcheck database of every agent at once; wazuh_rootcheck clears one agent's on destroy
+DELETE /experimental/syscheck  # clears the syscheck database of every agent at once; wazuh_syscheck clears one agent's on destroy
+GET /security/user/authenticate  # deprecated GET form of the login; the provider logs in with POST /security/user/authenticate
+DELETE /security/user/authenticate  # logs out every session of the provider's own user, the provider's included; use wazuh_api_tokens_revoke
+GET /agents/uninstall  # permission probe the agent uninstaller calls with its own credentials, not something to manage

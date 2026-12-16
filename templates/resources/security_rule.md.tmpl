@@ -1,0 +1,56 @@
+---
+page_title: "{{ .Name }} {{ .Type }} - {{ .RenderedProviderName }}"
+subcategory: ""
+description: |-
+{{ .Description | plainmarkdown | trimspace | prefixlines "  " }}
+---
+
+# {{ .Name }} ({{ .Type }})
+
+{{ .Description | trimspace }}
+
+The rule is compared as JSON: key order and whitespace are not a change.
+
+## Example Usage
+
+```terraform
+resource "wazuh_security_rule" "ldap_readers" {
+  name = "ldap-readers"
+  rule = jsonencode({
+    FIND = { "r'^auth[a-zA-Z]+$'" = ["readers"] }
+  })
+}
+```
+
+{{ .SchemaMarkdown | trimspace }}
+
+## Import
+
+Import with the numeric rule ID:
+
+```shell
+terraform import wazuh_security_rule.example 100
+```
+
+Or with an `import` block (Terraform 1.5+):
+
+```terraform
+import {
+  to = wazuh_security_rule.example
+  id = "100"
+}
+```
+
+### Import by identity
+
+Terraform 1.12 and later can import by resource identity, the same ID as `id`; `terraform query` with the
+[`wazuh_security_rule` list resource](../list-resources/security_rule.md) finds the objects and can generate the `import` blocks.
+
+```terraform
+import {
+  to       = wazuh_security_rule.example
+  identity = {
+    id = "<id>"
+  }
+}
+```

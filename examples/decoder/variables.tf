@@ -40,10 +40,8 @@ variable "wazuh_decoder_content" {
   type        = string
   description = "XML content of the Wazuh decoder definition."
   default     = <<EOT
-<group name="local,syslog,">
-  <decoder name="local-example">
-    <prematch>my-app</prematch>
-  </decoder>
-</group>
+<decoder name="local-example">
+  <prematch>my-app</prematch>
+</decoder>
 EOT
 }

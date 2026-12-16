@@ -1,0 +1,42 @@
+# Wazuh 5.0 manager alone (no indexer, no dashboard) for the acceptance tests:
+# make acc-up WAZUH_VERSION=5.0.0 (runs scripts/acc-certs.sh first). The API
+# user is "wazuh" with WAZUH_MANAGER_API_PASSWORD of generated/manager.env.
+services:
+  wazuh.manager:
+    image: wazuh/wazuh-manager:${WAZUH_VERSION:-5.0.0}
+    hostname: wazuh.manager
+    ports:
+      - "55000:55000"
+    secrets:
+      - source: manager_credentials
+        target: wazuh-credentials
+    environment:
+      - WAZUH_INDEXER_HOSTS=wazuh.indexer:9200
+      - WAZUH_NODE_NAME=manager
+      - WAZUH_CLUSTER_NODES=wazuh.manager
+      - WAZUH_CLUSTER_BIND_ADDR=wazuh.manager
+    # The manager refuses certificates not owned by root:wazuh-manager, which
+    # a bind mount cannot guarantee (Docker Desktop): copy them in first.
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        set -e
+        install -d -o root -g wazuh-manager -m 0750 /etc/wazuh-manager/certs
+        install -d -o root -g root -m 0700 /etc/wazuh-manager/ca
+        install -o root -g root -m 0600 /acc-certs/root-ca.pem /etc/wazuh-manager/ca/root-ca.pem
+        install -o root -g wazuh-manager -m 0640 /acc-certs/root-ca.pem /etc/wazuh-manager/certs/root-ca.pem
+        install -o root -g wazuh-manager -m 0640 /acc-certs/root-ca.pem /etc/wazuh-manager/certs/indexer-ca.pem
+        for name in apid remoted; do
+          install -o root -g wazuh-manager -m 0640 /acc-certs/$$name.pem /etc/wazuh-manager/certs/$$name.pem
+          install -o root -g wazuh-manager -m 0640 /acc-certs/$$name-key.pem /etc/wazuh-manager/certs/$$name-key.pem
+        done
+        install -o root -g wazuh-manager -m 0660 /acc-api.yaml /var/wazuh-manager/api/configuration/api.yaml
+        exec /usr/local/bin/tini -- /entrypoint.sh
+    volumes:
+      - ./api.yaml:/acc-api.yaml:ro
+      - ./generated/certs:/acc-certs:ro
+
+secrets:
+  manager_credentials:
+    file: ./generated/manager.env

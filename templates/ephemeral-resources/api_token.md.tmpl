@@ -1,0 +1,26 @@
+---
+page_title: "{{ .Name }} {{ .Type }} - {{ .RenderedProviderName }}"
+subcategory: ""
+description: |-
+{{ .Description | plainmarkdown | trimspace | prefixlines "  " }}
+---
+
+# {{ .Name }} ({{ .Type }})
+
+{{ .Description | trimspace }}
+
+Ephemeral resources need Terraform 1.10 or OpenTofu 1.11 or later. Their values can go to write-only arguments, provider blocks and other ephemeral contexts; they are never stored.
+
+## Example Usage
+
+```terraform
+ephemeral "wazuh_api_token" "this" {}
+
+# For example, a call of the Wazuh API the provider has no resource for.
+data "http" "agents_overview" {
+  url             = "https://wazuh.example.com:55000/overview/agents"
+  request_headers = { Authorization = "Bearer ${ephemeral.wazuh_api_token.this.token}" }
+}
+```
+
+{{ .SchemaMarkdown | trimspace }}

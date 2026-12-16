@@ -1,0 +1,24 @@
+---
+page_title: "{{ .Name }} {{ .Type }} - {{ .RenderedProviderName }}"
+subcategory: ""
+description: |-
+{{ .Description | plainmarkdown | trimspace | prefixlines "  " }}
+---
+
+# {{ .Name }} ({{ .Type }})
+
+{{ .Description | trimspace }}
+
+> **Wazuh 4.x only.**
+
+Actions need Terraform 1.14 or later. Run it from an `action_trigger` of a resource, or by hand with `terraform apply -invoke=action.wazuh_manager_analysisd_reload.apply`. The resource `wazuh_manager_analysisd_reload` does the same as a resource.
+
+## Example Usage
+
+```terraform
+action "wazuh_manager_analysisd_reload" "apply" {
+  config {}
+}
+```
+
+{{ .SchemaMarkdown | trimspace }}

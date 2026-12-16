@@ -1,0 +1,22 @@
+---
+page_title: "{{ .Name }} {{ .Type }} - {{ .RenderedProviderName }}"
+subcategory: ""
+description: |-
+{{ .Description | plainmarkdown | trimspace | prefixlines "  " }}
+---
+
+# {{ .Name }} ({{ .Type }})
+
+{{ .Description | trimspace }}
+
+> **Wazuh 4.x only.**
+
+`result` holds the answer of the Wazuh API as JSON; decode it with `jsondecode()`. Further Wazuh query parameters (`q`, `search`, `select`, `sort`, ...) go in `query`.
+
+## Example Usage
+
+```terraform
+data "wazuh_decoder_parents" "all" {}
+```
+
+{{ .SchemaMarkdown | trimspace }}

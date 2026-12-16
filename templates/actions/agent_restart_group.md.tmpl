@@ -1,0 +1,36 @@
+---
+page_title: "{{ .Name }} {{ .Type }} - {{ .RenderedProviderName }}"
+subcategory: ""
+description: |-
+{{ .Description | plainmarkdown | trimspace | prefixlines "  " }}
+---
+
+# {{ .Name }} ({{ .Type }})
+
+{{ .Description | trimspace }}
+
+Actions need Terraform 1.14 or later. Run it from an `action_trigger` of a resource, or by hand with `terraform apply -invoke=action.wazuh_agent_restart_group.apply`. The resource `wazuh_agent_restart_group` does the same as a resource.
+
+## Example Usage
+
+```terraform
+action "wazuh_agent_restart_group" "apply" {
+  config {
+    group_id = "web"
+  }
+}
+
+resource "wazuh_group_configuration" "web" {
+  group_id          = "web"
+  configuration_xml = file("${path.module}/agent.conf")
+
+  lifecycle {
+    action_trigger {
+      events  = [after_update]
+      actions = [action.wazuh_agent_restart_group.apply]
+    }
+  }
+}
+```
+
+{{ .SchemaMarkdown | trimspace }}

@@ -1,0 +1,40 @@
+---
+page_title: "{{ .Name }} {{ .Type }} - {{ .RenderedProviderName }}"
+subcategory: ""
+description: |-
+{{ .Description | plainmarkdown | trimspace | prefixlines "  " }}
+---
+
+# {{ .Name }} ({{ .Type }})
+
+{{ .Description | trimspace }}
+
+Changing the configuration revokes every API token; the provider logs in again by itself.
+
+## Example Usage
+
+```terraform
+resource "wazuh_security_config" "this" {
+  auth_token_exp_timeout = 1800
+  rbac_mode              = "white"
+}
+```
+
+{{ .SchemaMarkdown | trimspace }}
+
+## Import
+
+Import with `security_config`:
+
+```shell
+terraform import wazuh_security_config.example security_config
+```
+
+Or with an `import` block (Terraform 1.5+):
+
+```terraform
+import {
+  to = wazuh_security_config.example
+  id = "security_config"
+}
+```

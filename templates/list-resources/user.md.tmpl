@@ -1,0 +1,29 @@
+---
+page_title: "{{ .Name }} {{ .Type }} - {{ .RenderedProviderName }}"
+subcategory: ""
+description: |-
+{{ .Description | plainmarkdown | trimspace | prefixlines "  " }}
+---
+
+# {{ .Name }} ({{ .Type }})
+
+{{ .Description | trimspace }}
+
+List resources need Terraform 1.14 or later. `terraform query` lists the objects; with
+`-generate-config-out=generated.tf` it writes the `import` blocks and the configuration of the resources
+[`wazuh_user`](../resources/user.md).
+
+## Example Usage
+
+```terraform
+# list.tfquery.hcl
+list "wazuh_user" "all" {
+  provider         = wazuh
+  include_resource = true
+  config {
+    search = "ops"
+  }
+}
+```
+
+{{ .SchemaMarkdown | trimspace }}

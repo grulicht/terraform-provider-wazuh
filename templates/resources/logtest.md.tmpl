@@ -1,0 +1,45 @@
+---
+page_title: "{{ .Name }} {{ .Type }} - {{ .RenderedProviderName }}"
+subcategory: ""
+description: |-
+{{ .Description | plainmarkdown | trimspace | prefixlines "  " }}
+---
+
+# {{ .Name }} ({{ .Type }})
+
+{{ .Description | trimspace }}
+
+> **Wazuh 4.x only.** Wazuh 5.0 removed this API; on a 5.0 server the resource fails with an explanation. Destroying the resource closes the logtest session.
+
+## Example Usage
+
+```terraform
+resource "wazuh_logtest" "ssh" {
+  log_format = "syslog"
+  location   = "logtest"
+  event      = "Dec 16 10:00:00 host sshd[1]: Failed password for root from 10.0.0.1 port 22 ssh2"
+}
+
+output "matched_rule" {
+  value = jsondecode(wazuh_logtest.ssh.output).rule.id
+}
+```
+
+{{ .SchemaMarkdown | trimspace }}
+
+## Import
+
+Import with the session token:
+
+```shell
+terraform import wazuh_logtest.example abc123
+```
+
+Or with an `import` block (Terraform 1.5+):
+
+```terraform
+import {
+  to = wazuh_logtest.example
+  id = "abc123"
+}
+```

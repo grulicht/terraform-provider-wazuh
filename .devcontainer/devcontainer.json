@@ -1,0 +1,14 @@
+{
+  "name": "Wazuh Terraform provider",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
+  "forwardPorts": [55000],
+  "features": {
+    "ghcr.io/devcontainers/features/go:1": { "version": "1.27" },
+    "ghcr.io/devcontainers/features/terraform:1": { "version": "latest" },
+    "ghcr.io/devcontainers/features/docker-in-docker:2": { "version": "latest" }
+  },
+  "postCreateCommand": "make acc-up WAZUH_VERSION=4.14.11",
+  "customizations": {
+    "vscode": { "extensions": ["golang.Go", "hashicorp.terraform"] }
+  }
+}

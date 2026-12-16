@@ -1,0 +1,41 @@
+---
+page_title: "{{ .Name }} {{ .Type }} - {{ .RenderedProviderName }}"
+subcategory: ""
+description: |-
+{{ .Description | plainmarkdown | trimspace | prefixlines "  " }}
+---
+
+# {{ .Name }} ({{ .Type }})
+
+{{ .Description | trimspace }}
+
+> **Wazuh 4.x only.** Wazuh 5.0 removed this API; on a 5.0 server the resource fails with an explanation.
+
+This resource sends a one-off request. It is sent when the resource is created and again whenever an argument or `triggers` changes; destroying the resource does not undo it.
+
+## Example Usage
+
+```terraform
+resource "wazuh_event" "test" {
+  events = ["Dec 16 10:00:00 host sshd[1]: Failed password for root from 10.0.0.1"]
+}
+```
+
+{{ .SchemaMarkdown | trimspace }}
+
+## Import
+
+Import with any ID (the events are not sent again):
+
+```shell
+terraform import wazuh_event.example events-1734339600
+```
+
+Or with an `import` block (Terraform 1.5+):
+
+```terraform
+import {
+  to = wazuh_event.example
+  id = "events-1734339600"
+}
+```

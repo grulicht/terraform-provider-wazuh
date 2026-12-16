@@ -1,0 +1,26 @@
+---
+page_title: "{{ .Name }} {{ .Type }} - {{ .RenderedProviderName }}"
+subcategory: ""
+description: |-
+{{ .Description | plainmarkdown | trimspace | prefixlines "  " }}
+---
+
+# {{ .Name }} ({{ .Type }})
+
+{{ .Description | trimspace }}
+
+> **Wazuh 5.0 or later.**
+
+Actions need Terraform 1.14 or later. Run it from an `action_trigger` of a resource, or by hand with `terraform apply -invoke=action.wazuh_enrollment_tokens_purge.apply`. The resource `wazuh_enrollment_tokens_purge` does the same as a resource.
+
+## Example Usage
+
+```terraform
+action "wazuh_enrollment_tokens_purge" "apply" {
+  config {
+    status = "dead"
+  }
+}
+```
+
+{{ .SchemaMarkdown | trimspace }}

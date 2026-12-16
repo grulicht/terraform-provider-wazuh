@@ -1,0 +1,64 @@
+---
+page_title: "{{ .Name }} {{ .Type }} - {{ .RenderedProviderName }}"
+subcategory: ""
+description: |-
+{{ .Description | plainmarkdown | trimspace | prefixlines "  " }}
+---
+
+# {{ .Name }} ({{ .Type }})
+
+{{ .Description | trimspace }}
+
+Registering an agent here does not install anything on the endpoint; the agent uses `key` (or enrolls itself).
+
+## Example Usage
+
+```terraform
+resource "wazuh_agent" "web" {
+  name             = "web-01"
+  ip               = "10.0.10.11"
+  purge_on_destroy = true
+}
+
+# Register with a fixed ID and key, replacing a disconnected agent of the same name.
+resource "wazuh_agent" "fixed" {
+  name                          = "db-01"
+  agent_id                      = "123"
+  key                           = var.agent_key
+  force_enabled                 = true
+  force_disconnected_time_value = "2h"
+}
+```
+
+{{ .SchemaMarkdown | trimspace }}
+
+## Import
+
+Import with the agent ID:
+
+```shell
+terraform import wazuh_agent.example 001
+```
+
+Or with an `import` block (Terraform 1.5+):
+
+```terraform
+import {
+  to = wazuh_agent.example
+  id = "001"
+}
+```
+
+### Import by identity
+
+Terraform 1.12 and later can import by resource identity, the same ID as `id`; `terraform query` with the
+[`wazuh_agent` list resource](../list-resources/agent.md) finds the objects and can generate the `import` blocks.
+
+```terraform
+import {
+  to       = wazuh_agent.example
+  identity = {
+    id = "<id>"
+  }
+}
+```

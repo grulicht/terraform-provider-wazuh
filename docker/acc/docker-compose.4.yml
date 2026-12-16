@@ -1,0 +1,17 @@
+# Wazuh 4.x manager alone (no indexer, no dashboard) for the acceptance tests:
+# make acc-up WAZUH_VERSION=4.14.11
+services:
+  wazuh.manager:
+    image: wazuh/wazuh-manager:${WAZUH_VERSION:-4.14.11}
+    hostname: wazuh.manager
+    ports:
+      - "55000:55000"
+    environment:
+      - INDEXER_URL=https://wazuh.indexer:9200
+      - INDEXER_USERNAME=admin
+      - INDEXER_PASSWORD=SecretPassword
+      - FILEBEAT_SSL_VERIFICATION_MODE=none
+      - API_USERNAME=wazuh-wui
+      - API_PASSWORD=MyS3cr37P450r.*-
+    volumes:
+      - ./api.yaml:/var/ossec/api/configuration/api.yaml

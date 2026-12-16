@@ -1,0 +1,24 @@
+---
+page_title: "{{ .Name }} {{ .Type }} - {{ .RenderedProviderName }}"
+subcategory: ""
+description: |-
+{{ .Description | plainmarkdown | trimspace | prefixlines "  " }}
+---
+
+# {{ .Name }} ({{ .Type }})
+
+{{ .Description | trimspace }}
+
+> **Wazuh 4.x only.** Wazuh 5.0 removed this API; on a 5.0 server the resource fails with an explanation.
+
+This resource sends a one-off request. It is sent when the resource is created and again whenever an argument or `triggers` changes; destroying the resource does not undo it.
+
+## Example Usage
+
+```terraform
+resource "wazuh_agent_node_restart" "node01" {
+  node_id = "node01"
+}
+```
+
+{{ .SchemaMarkdown | trimspace }}

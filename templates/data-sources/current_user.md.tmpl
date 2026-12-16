@@ -1,0 +1,22 @@
+---
+page_title: "{{ .Name }} {{ .Type }} - {{ .RenderedProviderName }}"
+subcategory: ""
+description: |-
+{{ .Description | plainmarkdown | trimspace | prefixlines "  " }}
+---
+
+# {{ .Name }} ({{ .Type }})
+
+{{ .Description | trimspace }}
+
+## Example Usage
+
+```terraform
+data "wazuh_current_user" "me" {}
+
+output "my_roles" {
+  value = data.wazuh_current_user.me.roles
+}
+```
+
+{{ .SchemaMarkdown | trimspace }}

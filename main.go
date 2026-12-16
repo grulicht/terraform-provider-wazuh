@@ -1,10 +1,13 @@
 package main
 
 import (
+	"context"
 	"flag"
+	"log"
 
 	"github.com/grulicht/terraform-provider-wazuh/internal"
-	"github.com/hashicorp/terraform-plugin-sdk/v2/plugin"
+	"github.com/hashicorp/terraform-plugin-go/tfprotov5"
+	"github.com/hashicorp/terraform-plugin-go/tfprotov5/tf5server"
 )
 
 func main() {
@@ -12,9 +15,16 @@ func main() {
 	flag.BoolVar(&debugMode, "debuggable", false, "set to true to run the provider with support for debuggers like delve")
 	flag.Parse()
 
-	plugin.Serve(&plugin.ServeOpts{
-		ProviderFunc: internal.Provider,
-		Debug:        debugMode,
-		ProviderAddr: "registry.terraform.io/grulicht/wazuh",
-	})
+	server, err := internal.NewProviderServer(context.Background())
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	var serveOpts []tf5server.ServeOpt
+	if debugMode {
+		serveOpts = append(serveOpts, tf5server.WithManagedDebug())
+	}
+	if err := tf5server.Serve("registry.terraform.io/grulicht/wazuh", func() tfprotov5.ProviderServer { return server }, serveOpts...); err != nil {
+		log.Fatal(err)
+	}
 }

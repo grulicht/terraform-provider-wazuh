@@ -1,0 +1,45 @@
+---
+page_title: "{{ .Name }} {{ .Type }} - {{ .RenderedProviderName }}"
+subcategory: ""
+description: |-
+{{ .Description | plainmarkdown | trimspace | prefixlines "  " }}
+---
+
+# {{ .Name }} ({{ .Type }})
+
+{{ .Description | trimspace }}
+
+Read checks that the agents are still in the group, so an agent removed outside Terraform is assigned again.
+
+## Example Usage
+
+```terraform
+resource "wazuh_agent_group" "web" {
+  agent_id = wazuh_agent.web.id
+  group_id = wazuh_group.web.group_id
+}
+
+resource "wazuh_agent_group" "bulk" {
+  agents_list = ["001", "002", "003"]
+  group_id    = wazuh_group.web.group_id
+}
+```
+
+{{ .SchemaMarkdown | trimspace }}
+
+## Import
+
+Import with `<agent_id>:<group_id>` (a single agent):
+
+```shell
+terraform import wazuh_agent_group.example 001:web
+```
+
+Or with an `import` block (Terraform 1.5+):
+
+```terraform
+import {
+  to = wazuh_agent_group.example
+  id = "001:web"
+}
+```

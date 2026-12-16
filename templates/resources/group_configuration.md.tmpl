@@ -1,0 +1,47 @@
+---
+page_title: "{{ .Name }} {{ .Type }} - {{ .RenderedProviderName }}"
+subcategory: ""
+description: |-
+{{ .Description | plainmarkdown | trimspace | prefixlines "  " }}
+---
+
+# {{ .Name }} ({{ .Type }})
+
+{{ .Description | trimspace }}
+
+Wazuh re-indents the agent.conf it stores; indentation and blank lines are not a change. Destroying the resource leaves the file in place.
+
+## Example Usage
+
+```terraform
+resource "wazuh_group_configuration" "web" {
+  group_id          = wazuh_group.web.group_id
+  configuration_xml = <<-EOT
+    <agent_config>
+      <localfile>
+        <log_format>syslog</log_format>
+        <location>/var/log/nginx/access.log</location>
+      </localfile>
+    </agent_config>
+  EOT
+}
+```
+
+{{ .SchemaMarkdown | trimspace }}
+
+## Import
+
+Import with the group name:
+
+```shell
+terraform import wazuh_group_configuration.example web
+```
+
+Or with an `import` block (Terraform 1.5+):
+
+```terraform
+import {
+  to = wazuh_group_configuration.example
+  id = "web"
+}
+```

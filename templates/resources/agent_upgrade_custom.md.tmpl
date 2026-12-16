@@ -1,0 +1,23 @@
+---
+page_title: "{{ .Name }} {{ .Type }} - {{ .RenderedProviderName }}"
+subcategory: ""
+description: |-
+{{ .Description | plainmarkdown | trimspace | prefixlines "  " }}
+---
+
+# {{ .Name }} ({{ .Type }})
+
+{{ .Description | trimspace }}
+
+This resource sends a one-off request. It is sent when the resource is created and again whenever an argument or `triggers` changes; destroying the resource does not undo it.
+
+## Example Usage
+
+```terraform
+resource "wazuh_agent_upgrade_custom" "web" {
+  agents_list = ["001"]
+  file_path   = "/var/ossec/var/upgrade/wazuh_agent_v4.14.2_linux_x86_64.wpk"
+}
+```
+
+{{ .SchemaMarkdown | trimspace }}

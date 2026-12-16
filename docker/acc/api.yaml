@@ -1,0 +1,4 @@
+# The acceptance tests send hundreds of requests per minute.
+access:
+  max_request_per_minute: 100000
+  max_login_attempts: 100000

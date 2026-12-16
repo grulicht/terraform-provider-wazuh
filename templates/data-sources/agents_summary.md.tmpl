@@ -1,0 +1,22 @@
+---
+page_title: "{{ .Name }} {{ .Type }} - {{ .RenderedProviderName }}"
+subcategory: ""
+description: |-
+{{ .Description | plainmarkdown | trimspace | prefixlines "  " }}
+---
+
+# {{ .Name }} ({{ .Type }})
+
+{{ .Description | trimspace }}
+
+## Example Usage
+
+```terraform
+data "wazuh_agents_summary" "this" {}
+
+output "disconnected_agents" {
+  value = data.wazuh_agents_summary.this.disconnected
+}
+```
+
+{{ .SchemaMarkdown | trimspace }}

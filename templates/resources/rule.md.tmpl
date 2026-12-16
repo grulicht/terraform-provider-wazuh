@@ -1,0 +1,44 @@
+---
+page_title: "{{ .Name }} {{ .Type }} - {{ .RenderedProviderName }}"
+subcategory: ""
+description: |-
+{{ .Description | plainmarkdown | trimspace | prefixlines "  " }}
+---
+
+# {{ .Name }} ({{ .Type }})
+
+{{ .Description | trimspace }}
+
+> **Wazuh 4.x only.** Wazuh 5.0 removed this API; on a 5.0 server the resource fails with an explanation.
+
+## Example Usage
+
+```terraform
+resource "wazuh_rule" "local" {
+  filename = "local_rules.xml"
+  content  = file("${path.module}/local_rules.xml")
+}
+
+resource "wazuh_manager_analysisd_reload" "ruleset" {
+  triggers = { rules = sha1(wazuh_rule.local.content) }
+}
+```
+
+{{ .SchemaMarkdown | trimspace }}
+
+## Import
+
+Import with the file name, or `<relative_dirname>:<filename>` outside the default directory:
+
+```shell
+terraform import wazuh_rule.example local_rules.xml
+```
+
+Or with an `import` block (Terraform 1.5+):
+
+```terraform
+import {
+  to = wazuh_rule.example
+  id = "local_rules.xml"
+}
+```

@@ -1,0 +1,55 @@
+---
+page_title: "{{ .Name }} {{ .Type }} - {{ .RenderedProviderName }}"
+subcategory: ""
+description: |-
+{{ .Description | plainmarkdown | trimspace | prefixlines "  " }}
+---
+
+# {{ .Name }} ({{ .Type }})
+
+{{ .Description | trimspace }}
+
+The API never returns the password, so a change made outside Terraform is not detected.
+
+## Example Usage
+
+```terraform
+resource "wazuh_user" "automation" {
+  username     = "automation"
+  password     = var.automation_password
+  allow_run_as = false
+}
+```
+
+{{ .SchemaMarkdown | trimspace }}
+
+## Import
+
+Import with the numeric user ID:
+
+```shell
+terraform import wazuh_user.example 100
+```
+
+Or with an `import` block (Terraform 1.5+):
+
+```terraform
+import {
+  to = wazuh_user.example
+  id = "100"
+}
+```
+
+### Import by identity
+
+Terraform 1.12 and later can import by resource identity, the same ID as `id`; `terraform query` with the
+[`wazuh_user` list resource](../list-resources/user.md) finds the objects and can generate the `import` blocks.
+
+```terraform
+import {
+  to       = wazuh_user.example
+  identity = {
+    id = "<id>"
+  }
+}
+```

@@ -1,0 +1,47 @@
+---
+page_title: "{{ .Name }} {{ .Type }} - {{ .RenderedProviderName }}"
+subcategory: ""
+description: |-
+{{ .Description | plainmarkdown | trimspace | prefixlines "  " }}
+---
+
+# {{ .Name }} ({{ .Type }})
+
+{{ .Description | trimspace }}
+
+> **Wazuh 5.0 or later.** On a 4.x server the resource fails with an explanation. The token text is returned once, at creation; keep it from the state (it is marked sensitive).
+
+## Example Usage
+
+```terraform
+resource "wazuh_enrollment_token" "web_tier" {
+  address     = "wazuh.example.com"
+  ttl         = "12h"
+  max_uses    = 50
+  description = "web tier rollout"
+}
+
+output "enrollment_token" {
+  value     = wazuh_enrollment_token.web_tier.token
+  sensitive = true
+}
+```
+
+{{ .SchemaMarkdown | trimspace }}
+
+## Import
+
+Import with the token ID (the token text cannot be read back):
+
+```shell
+terraform import wazuh_enrollment_token.example AAECAwQFBgcICQoLDA0ODw
+```
+
+Or with an `import` block (Terraform 1.5+):
+
+```terraform
+import {
+  to = wazuh_enrollment_token.example
+  id = "AAECAwQFBgcICQoLDA0ODw"
+}
+```

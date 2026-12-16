@@ -1,0 +1,22 @@
+---
+page_title: "{{ .Name }} {{ .Type }} - {{ .RenderedProviderName }}"
+subcategory: ""
+description: |-
+{{ .Description | plainmarkdown | trimspace | prefixlines "  " }}
+---
+
+# {{ .Name }} ({{ .Type }})
+
+{{ .Description | trimspace }}
+
+## Example Usage
+
+```terraform
+data "wazuh_cluster_status" "this" {}
+
+output "cluster_health" {
+  value = jsondecode(data.wazuh_cluster_status.this.healthcheck)
+}
+```
+
+{{ .SchemaMarkdown | trimspace }}

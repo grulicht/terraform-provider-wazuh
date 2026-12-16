@@ -1,0 +1,22 @@
+---
+page_title: "{{ .Name }} {{ .Type }} - {{ .RenderedProviderName }}"
+subcategory: ""
+description: |-
+{{ .Description | plainmarkdown | trimspace | prefixlines "  " }}
+---
+
+# {{ .Name }} ({{ .Type }})
+
+{{ .Description | trimspace }}
+
+Actions need Terraform 1.14 or later. Run it from an `action_trigger` of a resource, or by hand with `terraform apply -invoke=action.wazuh_api_tokens_revoke.apply`. The resource `wazuh_api_tokens_revoke` does the same as a resource.
+
+## Example Usage
+
+```terraform
+action "wazuh_api_tokens_revoke" "apply" {
+  config {}
+}
+```
+
+{{ .SchemaMarkdown | trimspace }}

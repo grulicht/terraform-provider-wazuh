@@ -30,3 +30,9 @@ imported.json
 
 # Wazuh
 docker/config/wazuh_indexer_ssl_certs
+.tfmirror
+docker/acc/generated/
+.dev/
+coverage.out
+.specs/
+api-calls.txt
