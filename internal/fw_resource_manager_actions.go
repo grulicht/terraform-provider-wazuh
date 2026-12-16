@@ -26,6 +26,7 @@ func unixID(prefix string) string { return fmt.Sprintf("%s-%d", prefix, time.Now
 
 type managerRestartModel struct {
 	actionTriggers
+	waitArgs
 	ID types.String `tfsdk:"id"`
 	actionResult
 }
@@ -38,7 +39,7 @@ func newManagerRestartResource() resource.Resource {
 		attributes: mergeAttributes(map[string]schema.Attribute{
 			"id":       idAttribute("Time the restart was requested."),
 			"triggers": triggersAttribute(),
-		}, resultAttributes("managers", false)),
+		}, resultAttributes("managers", false), waitAttributes()),
 		run: func(ctx context.Context, c *APIClient, m *managerRestartModel, diags *diag.Diagnostics) {
 			out, err := doWazuhStrict[any](ctx, c, http.MethodPut, "/manager/restart", nil, nil)
 			if err != nil {
@@ -47,6 +48,7 @@ func newManagerRestartResource() resource.Resource {
 			}
 			recordResult(&m.actionResult, out)
 			m.ID = types.StringValue(nowCompact())
+			m.wait(ctx, c, []string{""}, diags)
 		},
 	}}
 }
@@ -55,6 +57,7 @@ func newManagerRestartResource() resource.Resource {
 
 type nodesActionModel struct {
 	actionTriggers
+	waitArgs
 	ID        types.String `tfsdk:"id"`
 	NodesList types.List   `tfsdk:"nodes_list"`
 	actionResult
@@ -69,7 +72,7 @@ func newNodeRestartResource() resource.Resource {
 			"id":         idAttribute("Time the restart was requested (node-restart-<unix time>)."),
 			"triggers":   triggersAttribute(),
 			"nodes_list": stringListAttribute("Names of the nodes to restart. Omit to restart every node.", false, true),
-		}, resultAttributes("nodes", false)),
+		}, resultAttributes("nodes", false), waitAttributes()),
 		importAttr: "id",
 		run: func(ctx context.Context, c *APIClient, m *nodesActionModel, diags *diag.Diagnostics) {
 			nodes := stringList(ctx, m.NodesList, diags)
@@ -81,6 +84,7 @@ func newNodeRestartResource() resource.Resource {
 			actionFailure(out, "Restarting the cluster nodes", diags)
 			recordResult(&m.actionResult, out)
 			m.ID = types.StringValue(unixID("node-restart"))
+			m.wait(ctx, c, nodes, diags)
 		},
 	}}
 }
@@ -97,7 +101,7 @@ func newNodeAnalysisdReloadResource() resource.Resource {
 			"id":         idAttribute("Time the reload was requested (analysisd-reload-<unix time>)."),
 			"triggers":   triggersAttribute(),
 			"nodes_list": stringListAttribute("Names of the nodes to reload. Omit to reload every node.", false, true),
-		}, resultAttributes("nodes", false)),
+		}, resultAttributes("nodes", false), waitAttributes()),
 		importAttr: "id",
 		run: func(ctx context.Context, c *APIClient, m *nodesActionModel, diags *diag.Diagnostics) {
 			nodes := stringList(ctx, m.NodesList, diags)
@@ -109,6 +113,7 @@ func newNodeAnalysisdReloadResource() resource.Resource {
 			actionFailure(out, "Reloading analysisd", diags)
 			recordResult(&m.actionResult, out)
 			m.ID = types.StringValue(unixID("analysisd-reload"))
+			m.wait(ctx, c, nodes, diags)
 		},
 	}}
 }
@@ -124,7 +129,7 @@ func newManagerAnalysisdReloadResource() resource.Resource {
 		attributes: mergeAttributes(map[string]schema.Attribute{
 			"id":       idAttribute("Time the reload was requested."),
 			"triggers": triggersAttribute(),
-		}, resultAttributes("managers", false)),
+		}, resultAttributes("managers", false), waitAttributes()),
 		run: func(ctx context.Context, c *APIClient, m *managerRestartModel, diags *diag.Diagnostics) {
 			out, err := doWazuhStrict[any](ctx, c, http.MethodPut, "/manager/analysisd/reload", nil, nil)
 			if err != nil {
@@ -133,6 +138,7 @@ func newManagerAnalysisdReloadResource() resource.Resource {
 			}
 			recordResult(&m.actionResult, out)
 			m.ID = types.StringValue(nowCompact())
+			m.wait(ctx, c, []string{""}, diags)
 		},
 	}}
 }

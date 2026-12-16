@@ -1,0 +1,25 @@
+---
+page_title: "{{ .Name }} {{ .Type }} - {{ .RenderedProviderName }}"
+subcategory: ""
+description: |-
+{{ .Description | plainmarkdown | trimspace | prefixlines "  " }}
+---
+
+# {{ .Name }} ({{ .Type }})
+
+{{ .Description | trimspace }}
+
+Actions need Terraform 1.14 or later. Run it from an `action_trigger` of a resource, or by hand with `terraform apply -invoke=action.wazuh_agent_upgrade_custom.apply`. The resource `wazuh_agent_upgrade_custom` does the same as a resource.
+
+## Example Usage
+
+```terraform
+action "wazuh_agent_upgrade_custom" "apply" {
+  config {
+    agents_list = ["001"]
+    file_path   = "/var/ossec/var/upgrade/agent.wpk"
+  }
+}
+```
+
+{{ .SchemaMarkdown | trimspace }}

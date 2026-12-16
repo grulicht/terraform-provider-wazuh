@@ -28,6 +28,8 @@ resource "wazuh_cluster_reload" "all" {
 
 - `nodes_list` (List of String) Names of the nodes to reload. Omit to reload every node.
 - `triggers` (Map of String) Arbitrary values; changing any of them sends the request again (for example the hash of a configuration the request applies).
+- `wait_for_ready` (Boolean) Wait until the restarted daemons run again (every daemon that is not disabled reports running), so the following resources do not reach a manager that is going down.
+- `wait_timeout` (String) How long wait_for_ready waits, as a Go duration (e.g. "10m").
 
 ### Read-Only
 

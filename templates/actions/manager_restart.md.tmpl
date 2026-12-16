@@ -1,0 +1,37 @@
+---
+page_title: "{{ .Name }} {{ .Type }} - {{ .RenderedProviderName }}"
+subcategory: ""
+description: |-
+{{ .Description | plainmarkdown | trimspace | prefixlines "  " }}
+---
+
+# {{ .Name }} ({{ .Type }})
+
+{{ .Description | trimspace }}
+
+> **Wazuh 4.x only.**
+
+Actions need Terraform 1.14 or later. Run it from an `action_trigger` of a resource, or by hand with `terraform apply -invoke=action.wazuh_manager_restart.apply`. The resource `wazuh_manager_restart` does the same as a resource.
+
+## Example Usage
+
+```terraform
+action "wazuh_manager_restart" "apply" {
+  config {
+    wait_for_ready = true
+  }
+}
+
+resource "wazuh_manager_configuration" "this" {
+  configuration_xml = file("${path.module}/ossec.conf")
+
+  lifecycle {
+    action_trigger {
+      events  = [after_update]
+      actions = [action.wazuh_manager_restart.apply]
+    }
+  }
+}
+```
+
+{{ .SchemaMarkdown | trimspace }}

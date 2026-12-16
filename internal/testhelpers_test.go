@@ -140,7 +140,7 @@ func (m *MockServer) dispatch(w http.ResponseWriter, r *http.Request) {
 		recordAPICall(r.Method, r.URL.Path)
 	}
 
-	if r.Method == http.MethodPost && r.URL.Path == authenticatePath {
+	if r.Method == http.MethodPost && strings.HasPrefix(r.URL.Path, authenticatePath) {
 		user, pass, ok := r.BasicAuth()
 		if !ok || user != "wazuh" || pass != "wazuh" {
 			RespondJSON(http.StatusUnauthorized, map[string]any{"title": "Unauthorized", "detail": "Invalid credentials", "error": 6000})(w, r)

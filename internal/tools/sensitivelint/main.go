@@ -137,7 +137,8 @@ func check(schemas []internal.LintSchema) []string {
 			if s.Kind == "action" {
 				continue
 			}
-			if f.Block || f.Sensitive || allowlist[s.TypeName+"."+f.Path] || allowlist[f.Path] || !looksSecret(f.Name) {
+			// A write-only value never reaches the plan or the state.
+			if f.Block || f.Sensitive || f.WriteOnly || allowlist[s.TypeName+"."+f.Path] || allowlist[f.Path] || !looksSecret(f.Name) {
 				continue
 			}
 			out = append(out, fmt.Sprintf("%s %s: secret-like field %q is not marked Sensitive: true", s.Kind, s.TypeName, f.Path))

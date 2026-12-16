@@ -167,6 +167,9 @@ type actionResultCode struct {
 	ErrorCode types.Int64 `tfsdk:"error_code"`
 }
 
+// result gives the action of a resource the recorded answer.
+func (a *actionResult) result() *actionResult { return a }
+
 func (a *actionResult) record(message string, affected, failed int64) {
 	a.Message = types.StringValue(message)
 	a.TotalAffected = types.Int64Value(affected)

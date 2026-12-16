@@ -30,8 +30,12 @@ resource "wazuh_user" "automation" {
 
 ### Optional
 
+> **NOTE**: [Write-only arguments](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments) are supported in Terraform 1.11 and later.
+
 - `allow_run_as` (Boolean) Whether the user may log in with an authorization context (POST /security/user/authenticate/run_as), which the Wazuh dashboard uses. Omit to keep the value Wazuh gives the user (false for new users).
 - `password` (String, Sensitive) Password of the user, required to create it. Changing it changes the password. Wazuh requires 8 to 64 characters with upper and lower case letters, a digit and a symbol on 4.x, and 12 to 64 characters with a letter and a digit on 5.0. The API never returns it, so a change made outside Terraform is not detected.
+- `password_wo` (String, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) Password of the user, kept out of the plan and the state (Terraform 1.11+). Use it instead of password; change password_wo_version to send a new one.
+- `password_wo_version` (Number) Version of password_wo: changing it sends the password_wo of the configuration as the new password.
 
 ### Read-Only
 

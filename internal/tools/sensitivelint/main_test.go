@@ -51,7 +51,6 @@ func TestCheck(t *testing.T) {
 	want := []string{
 		`data source wazuh_x: secret-like field "api_key" is not marked Sensitive: true`,
 		`data source wazuh_x: secret-like field "credentials.token" is not marked Sensitive: true`,
-		`data source wazuh_x: secret-like field "password_wo" is not marked Sensitive: true`,
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("check() =\n%q\nwant\n%q", got, want)

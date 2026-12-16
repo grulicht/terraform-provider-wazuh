@@ -88,6 +88,49 @@ resource "wazuh_node_restart" "apply" {
 }
 ```
 
+Restarts and reloads of the manager and nodes wait until the daemons run again (`wait_for_ready`, `wait_timeout`),
+so the following resources do not reach a manager that is going down.
+
+## Actions
+
+With Terraform 1.14 or later every one-off operation is also an [action](https://developer.hashicorp.com/terraform/language/invoke-actions)
+of the same name, which runs each time it is invoked and keeps nothing in the state:
+
+```terraform
+action "wazuh_node_restart" "apply" {
+  config {
+    nodes_list = ["node01"]
+  }
+}
+
+resource "wazuh_node_configuration" "master" {
+  node_id           = "node01"
+  configuration_xml = file("${path.module}/node01.conf")
+
+  lifecycle {
+    action_trigger {
+      events  = [after_update]
+      actions = [action.wazuh_node_restart.apply]
+    }
+  }
+}
+```
+
+## Secrets out of the state
+
+- Ephemeral resources (Terraform 1.10+, OpenTofu 1.11+): `wazuh_api_token` (a JWT for other tools, also with an
+  authorization context), `wazuh_agent_key` and `wazuh_enrollment_token` exist for one run only.
+- Write-only arguments (Terraform 1.11+, OpenTofu 1.11+): `password_wo` of `wazuh_user` and `key_wo` of
+  `wazuh_agent` reach the API but neither the plan nor the state; change `*_wo_version` to send a new value.
+
+## Coverage of the Wazuh API
+
+Every operation of the Wazuh server API of 4.14 and 5.0 is covered by a resource, data source, action or ephemeral
+resource, except a few left out on purpose (duplicates of a richer endpoint, bulk deletions of every agent's data, the
+deprecated GET login); `internal/tools/apicoveragelint/ignore.txt` in the repository lists them with the reason. The
+read-only diagnostics (inventories, statistics, logs, MITRE, ...) are data sources whose `result` is the API answer as
+JSON.
+
 ## Upgrading from v1
 
 Version 2 keeps the configuration syntax, the state and the import IDs of v1.0.0: existing configurations plan no

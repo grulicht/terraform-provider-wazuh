@@ -1,0 +1,26 @@
+---
+page_title: "{{ .Name }} {{ .Type }} - {{ .RenderedProviderName }}"
+subcategory: ""
+description: |-
+{{ .Description | plainmarkdown | trimspace | prefixlines "  " }}
+---
+
+# {{ .Name }} ({{ .Type }})
+
+{{ .Description | trimspace }}
+
+> **Wazuh 4.x only.**
+
+Actions need Terraform 1.14 or later. Run it from an `action_trigger` of a resource, or by hand with `terraform apply -invoke=action.wazuh_agent_reconnect.apply`. The resource `wazuh_agent_reconnect` does the same as a resource.
+
+## Example Usage
+
+```terraform
+action "wazuh_agent_reconnect" "apply" {
+  config {
+    agents_list = ["001"]
+  }
+}
+```
+
+{{ .SchemaMarkdown | trimspace }}

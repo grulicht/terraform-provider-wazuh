@@ -224,7 +224,7 @@ func newClusterReloadResource() resource.Resource {
 			"id":         idAttribute("Time the reload was requested."),
 			"triggers":   triggersAttribute(),
 			"nodes_list": stringListAttribute("Names of the nodes to reload. Omit to reload every node.", false, true),
-		}, resultAttributes("nodes", false)),
+		}, resultAttributes("nodes", false), waitAttributes()),
 		run: func(ctx context.Context, c *APIClient, m *nodesActionModel, diags *diag.Diagnostics) {
 			nodes := stringList(ctx, m.NodesList, diags)
 			out, err := doWazuh[any](ctx, c, http.MethodPut, "/cluster/reload", values("nodes_list", joinIDs(nodes)), nil)
@@ -235,6 +235,7 @@ func newClusterReloadResource() resource.Resource {
 			actionFailure(out, "Reloading the cluster nodes", diags)
 			recordResult(&m.actionResult, out)
 			m.ID = types.StringValue(unixID("cluster-reload"))
+			m.wait(ctx, c, nodes, diags)
 		},
 	}}
 }

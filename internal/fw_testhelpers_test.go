@@ -18,6 +18,8 @@ func init() {
 		return
 	}
 	retryBaseDelay = 10 * time.Millisecond
+	waitInitialDelay = 0
+	waitPollInterval = 10 * time.Millisecond
 	rateLimitMinDelay = 20 * time.Millisecond
 }
 

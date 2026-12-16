@@ -10,6 +10,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
@@ -31,6 +32,8 @@ type agentModel struct {
 	AgentID                      types.String `tfsdk:"agent_id"`
 	IP                           types.String `tfsdk:"ip"`
 	Key                          types.String `tfsdk:"key"`
+	KeyWO                        types.String `tfsdk:"key_wo"`
+	KeyWOVersion                 types.Int64  `tfsdk:"key_wo_version"`
 	PurgeOnDestroy               types.Bool   `tfsdk:"purge_on_destroy"`
 	Status                       types.String `tfsdk:"status"`
 	RegisterIP                   types.String `tfsdk:"register_ip"`
@@ -91,6 +94,17 @@ func (r *agentResource) Schema(_ context.Context, _ resource.SchemaRequest, resp
 				Description: "Key the agent authenticates with (64 hexadecimal characters on Wazuh 5.0). Omit to let the manager generate one. " +
 					"On import it is read with GET /agents/{agent_id}/key, which Wazuh 5.0 allows administrators only (agent:read_secrets).",
 			},
+			"key_wo": schema.StringAttribute{
+				Optional: true, WriteOnly: true,
+				Description: "Key of the agent, kept out of the plan and the state (Terraform 1.11+): the key attribute then stays empty. " +
+					"Changing key_wo_version replaces the agent with the key_wo of the configuration.",
+				Validators: []validator.String{stringvalidator.ConflictsWith(path.MatchRoot("key"))},
+			},
+			"key_wo_version": schema.Int64Attribute{
+				Optional:      true,
+				Description:   "Version of key_wo: changing it replaces the agent with the new key.",
+				PlanModifiers: []planmodifier.Int64{int64planmodifier.RequiresReplace()},
+			},
 			"purge_on_destroy": optionalBool("Remove the agent from the key store too (purge) when it is destroyed.", false, true),
 			"status":           computedString("Connection status of the agent (active, pending, never_connected, disconnected)."),
 			"register_ip":      computedString("IP the agent was registered with."),
@@ -123,6 +137,10 @@ func (r *agentResource) Create(ctx context.Context, req resource.CreateRequest, 
 			body[k] = s
 		}
 	}
+	keyWO := writeOnlyConfigString(ctx, req.Config, path.Root("key_wo"), &resp.Diagnostics)
+	if keyWO != "" {
+		body["key"] = keyWO
+	}
 	if plan.ForceEnabled.ValueBool() {
 		body["force"] = map[string]any{
 			"enabled": true,
@@ -153,7 +171,10 @@ func (r *agentResource) Create(ctx context.Context, req resource.CreateRequest, 
 	}
 	plan.ID = types.StringValue(id)
 	plan.AgentID = types.StringValue(id)
-	if out.Data.Key != "" {
+	switch {
+	case keyWO != "":
+		plan.Key = types.StringNull()
+	case out.Data.Key != "":
 		plan.Key = types.StringValue(out.Data.Key)
 	}
 	agent, err := readAgent(ctx, r.client, id)
@@ -220,7 +241,7 @@ func (r *agentResource) Read(ctx context.Context, req resource.ReadRequest, resp
 		return
 	}
 	setAgentState(&state, agent)
-	if state.Key.IsNull() || state.Key.ValueString() == "" {
+	if (state.Key.IsNull() || state.Key.ValueString() == "") && state.KeyWOVersion.IsNull() {
 		state.Key = r.readKey(ctx, id, &resp.Diagnostics)
 	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)

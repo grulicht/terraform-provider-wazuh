@@ -11,9 +11,11 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
+	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
+	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
@@ -33,6 +35,17 @@ func configuredClient(providerData any, diags *diag.Diagnostics) *APIClient {
 		return nil
 	}
 	return client
+}
+
+// writeOnlyConfigString reads a write-only attribute, which only the
+// configuration carries (never the plan or the state). "" when unset.
+func writeOnlyConfigString(ctx context.Context, config tfsdk.Config, p path.Path, diags *diag.Diagnostics) string {
+	var v types.String
+	diags.Append(config.GetAttribute(ctx, p, &v)...)
+	if v.IsNull() || v.IsUnknown() {
+		return ""
+	}
+	return v.ValueString()
 }
 
 // nowRFC3339 is the "timestamp" the action resources record.

@@ -2,6 +2,7 @@ package internal
 
 import (
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
+	"github.com/hashicorp/terraform-plugin-framework/ephemeral"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 )
 
@@ -89,4 +90,10 @@ var frameworkDataSources = []func() datasource.DataSource{
 
 func init() {
 	frameworkDataSources = append(frameworkDataSources, jsonDataSources()...)
+}
+
+var frameworkEphemeralResources = []func() ephemeral.EphemeralResource{
+	newAPITokenEphemeral,
+	newAgentKeyEphemeral,
+	newEnrollmentTokenEphemeral,
 }

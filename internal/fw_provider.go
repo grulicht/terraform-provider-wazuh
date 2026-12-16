@@ -6,7 +6,9 @@ import (
 	"strconv"
 
 	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
+	"github.com/hashicorp/terraform-plugin-framework/action"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
+	"github.com/hashicorp/terraform-plugin-framework/ephemeral"
 	"github.com/hashicorp/terraform-plugin-framework/provider"
 	"github.com/hashicorp/terraform-plugin-framework/provider/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -20,7 +22,11 @@ import (
 // (schema_compat_test.go checks the schemas, the *_UpgradeFromV100 tests the
 // state).
 
-var _ provider.Provider = (*frameworkProvider)(nil)
+var (
+	_ provider.Provider                       = (*frameworkProvider)(nil)
+	_ provider.ProviderWithActions            = (*frameworkProvider)(nil)
+	_ provider.ProviderWithEphemeralResources = (*frameworkProvider)(nil)
+)
 
 // NewFrameworkProvider returns the provider.
 func NewFrameworkProvider() provider.Provider {
@@ -151,6 +157,8 @@ func (p *frameworkProvider) Configure(ctx context.Context, req provider.Configur
 	}
 	resp.ResourceData = client
 	resp.DataSourceData = client
+	resp.ActionData = client
+	resp.EphemeralResourceData = client
 }
 
 func stringOrEnv(v types.String, env string) string {
@@ -166,4 +174,12 @@ func (p *frameworkProvider) Resources(_ context.Context) []func() resource.Resou
 
 func (p *frameworkProvider) DataSources(_ context.Context) []func() datasource.DataSource {
 	return frameworkDataSources
+}
+
+func (p *frameworkProvider) Actions(_ context.Context) []func() action.Action {
+	return frameworkActionsFromResources()
+}
+
+func (p *frameworkProvider) EphemeralResources(_ context.Context) []func() ephemeral.EphemeralResource {
+	return frameworkEphemeralResources
 }

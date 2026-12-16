@@ -39,6 +39,8 @@ resource "wazuh_agent" "fixed" {
 
 ### Optional
 
+> **NOTE**: [Write-only arguments](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments) are supported in Terraform 1.11 and later.
+
 - `agent_id` (String) Agent ID (e.g. "010"). Omit to let the manager assign the next free ID.
 - `force_after_registration_time` (String) Time the agent to replace must have been registered (e.g. "1h", "7d").
 - `force_disconnected_time_enabled` (Boolean) Only replace an agent that has been disconnected for force_disconnected_time_value.
@@ -46,6 +48,8 @@ resource "wazuh_agent" "fixed" {
 - `force_enabled` (Boolean) Replace an existing agent with the same name or IP (Wazuh 4.x: also the same ID) when the force conditions below are met. On Wazuh 5.0 the API user also needs agent:delete over every agent.
 - `ip` (String) IP address, network (IP/NET) or "any" the agent may connect from. Omit to let the manager decide.
 - `key` (String, Sensitive) Key the agent authenticates with (64 hexadecimal characters on Wazuh 5.0). Omit to let the manager generate one. On import it is read with GET /agents/{agent_id}/key, which Wazuh 5.0 allows administrators only (agent:read_secrets).
+- `key_wo` (String, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) Key of the agent, kept out of the plan and the state (Terraform 1.11+): the key attribute then stays empty. Changing key_wo_version replaces the agent with the key_wo of the configuration.
+- `key_wo_version` (Number) Version of key_wo: changing it replaces the agent with the new key.
 - `purge_on_destroy` (Boolean) Remove the agent from the key store too (purge) when it is destroyed.
 
 ### Read-Only

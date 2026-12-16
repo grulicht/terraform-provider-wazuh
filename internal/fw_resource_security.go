@@ -291,11 +291,13 @@ func newUserResource() resource.Resource { return &userResource{} }
 type userResource struct{ client *APIClient }
 
 type userModel struct {
-	ID         types.String `tfsdk:"id"`
-	Username   types.String `tfsdk:"username"`
-	Password   types.String `tfsdk:"password"`
-	AllowRunAs types.Bool   `tfsdk:"allow_run_as"`
-	UserID     types.String `tfsdk:"user_id"`
+	ID                types.String `tfsdk:"id"`
+	Username          types.String `tfsdk:"username"`
+	Password          types.String `tfsdk:"password"`
+	PasswordWO        types.String `tfsdk:"password_wo"`
+	PasswordWOVersion types.Int64  `tfsdk:"password_wo_version"`
+	AllowRunAs        types.Bool   `tfsdk:"allow_run_as"`
+	UserID            types.String `tfsdk:"user_id"`
 }
 
 func (r *userResource) Metadata(_ context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
@@ -316,6 +318,20 @@ func (r *userResource) Schema(_ context.Context, _ resource.SchemaRequest, resp 
 				Description: "Password of the user, required to create it. Changing it changes the password. Wazuh requires 8 to 64 characters " +
 					"with upper and lower case letters, a digit and a symbol on 4.x, and 12 to 64 characters with a letter and a digit on 5.0. " +
 					"The API never returns it, so a change made outside Terraform is not detected.",
+			},
+			// Write-only values never reach the state, so they are not
+			// Sensitive: a new sensitive attribute would plan an update of
+			// every state written by v1.0.0 under -refresh=false.
+			"password_wo": schema.StringAttribute{
+				Optional:  true,
+				WriteOnly: true,
+				Description: "Password of the user, kept out of the plan and the state (Terraform 1.11+). Use it instead of password; " +
+					"change password_wo_version to send a new one.",
+				Validators: []validator.String{stringvalidator.ConflictsWith(path.MatchRoot("password"))},
+			},
+			"password_wo_version": schema.Int64Attribute{
+				Optional:    true,
+				Description: "Version of password_wo: changing it sends the password_wo of the configuration as the new password.",
 			},
 			"allow_run_as": schema.BoolAttribute{
 				Optional:      true,
@@ -339,12 +355,16 @@ func (r *userResource) Create(ctx context.Context, req resource.CreateRequest, r
 		return
 	}
 	username := strings.TrimSpace(plan.Username.ValueString())
-	if plan.Password.ValueString() == "" {
-		resp.Diagnostics.AddAttributeError(path.Root("password"), "Missing password", "A password is required to create a Wazuh API user.")
+	password := plan.Password.ValueString()
+	if password == "" {
+		password = writeOnlyConfigString(ctx, req.Config, path.Root("password_wo"), &resp.Diagnostics)
+	}
+	if password == "" {
+		resp.Diagnostics.AddAttributeError(path.Root("password"), "Missing password", "A password (password or password_wo) is required to create a Wazuh API user.")
 		return
 	}
 	out, err := doWazuhStrict[wazuhSecurityItem](ctx, r.client, http.MethodPost, "/security/users", nil,
-		map[string]string{"username": username, "password": plan.Password.ValueString()})
+		map[string]string{"username": username, "password": password})
 	if err != nil {
 		resp.Diagnostics.AddError("Unable to create user "+username, err.Error())
 		return
@@ -415,13 +435,24 @@ func (r *userResource) Update(ctx context.Context, req resource.UpdateRequest, r
 		return
 	}
 	id := state.ID.ValueString()
-	if !plan.Password.Equal(state.Password) {
+	newPassword := ""
+	switch {
+	case !plan.PasswordWOVersion.Equal(state.PasswordWOVersion) && !plan.PasswordWOVersion.IsNull():
+		newPassword = writeOnlyConfigString(ctx, req.Config, path.Root("password_wo"), &resp.Diagnostics)
+		if newPassword == "" {
+			resp.Diagnostics.AddAttributeError(path.Root("password_wo"), "Missing password", "password_wo_version changed without a password_wo.")
+			return
+		}
+	case !plan.Password.Equal(state.Password) && plan.PasswordWOVersion.IsNull():
 		if plan.Password.ValueString() == "" {
 			resp.Diagnostics.AddAttributeError(path.Root("password"), "Missing password", "The password of a Wazuh API user cannot be removed, only changed.")
 			return
 		}
+		newPassword = plan.Password.ValueString()
+	}
+	if newPassword != "" {
 		if _, err := doWazuhStrict[any](ctx, r.client, http.MethodPut, "/security/users/"+pathEscape(id), nil,
-			map[string]string{"password": plan.Password.ValueString()}); err != nil {
+			map[string]string{"password": newPassword}); err != nil {
 			resp.Diagnostics.AddError("Unable to change the password of user "+id, err.Error())
 			return
 		}
