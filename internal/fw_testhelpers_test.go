@@ -19,6 +19,7 @@ func init() {
 	}
 	retryBaseDelay = 10 * time.Millisecond
 	waitInitialDelay = 0
+	agentReadDelay = 10 * time.Millisecond
 	waitPollInterval = 10 * time.Millisecond
 	rateLimitMinDelay = 20 * time.Millisecond
 }

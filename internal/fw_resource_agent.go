@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
@@ -177,7 +178,20 @@ func (r *agentResource) Create(ctx context.Context, req resource.CreateRequest, 
 	case out.Data.Key != "":
 		plan.Key = types.StringValue(out.Data.Key)
 	}
-	agent, err := readAgent(ctx, r.client, id)
+	// A cluster lists a new agent a moment after registering it.
+	var (
+		agent *wazuhAgent
+		err   error
+	)
+	for attempt := 0; attempt < 10; attempt++ {
+		agent, err = readAgent(ctx, r.client, id)
+		if err != nil || agent != nil {
+			break
+		}
+		if err = sleepCtx(ctx, agentReadDelay); err != nil {
+			break
+		}
+	}
 	if err != nil || agent == nil {
 		resp.Diagnostics.AddError("Unable to read the registered agent "+id, errText(err, "the agent is missing"))
 		return
@@ -185,6 +199,10 @@ func (r *agentResource) Create(ctx context.Context, req resource.CreateRequest, 
 	setAgentState(&plan, agent)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
+
+// agentReadDelay is the wait between reads of a new agent; a variable so
+// tests can shorten it.
+var agentReadDelay = time.Second
 
 func errText(err error, fallback string) string {
 	if err != nil {
