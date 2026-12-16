@@ -1,0 +1,1578 @@
+{
+  "data_source_schemas": {},
+  "provider": {
+    "block": {
+      "attributes": {
+        "endpoint": {
+          "description": "Full URL to Wazuh API endpoint (e.g. https://wazuh.example.com:55000).",
+          "description_kind": "plain",
+          "required": true,
+          "type": "string"
+        },
+        "password": {
+          "description": "Wazuh API password.",
+          "description_kind": "plain",
+          "required": true,
+          "sensitive": true,
+          "type": "string"
+        },
+        "skip_ssl_verify": {
+          "description": "Skip SSL certificate verification.",
+          "description_kind": "plain",
+          "optional": true,
+          "type": "bool"
+        },
+        "user": {
+          "description": "Wazuh API username.",
+          "description_kind": "plain",
+          "required": true,
+          "sensitive": true,
+          "type": "string"
+        }
+      },
+      "description_kind": "plain"
+    },
+    "version": 0
+  },
+  "resource_schemas": {
+    "wazuh_active_response": {
+      "block": {
+        "attributes": {
+          "agents_list": {
+            "description": "List of agent IDs on which to run the command. If empty, all agents are targeted.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": [
+              "list",
+              "string"
+            ]
+          },
+          "arguments": {
+            "description": "List of arguments for the Active Response command.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": [
+              "list",
+              "string"
+            ]
+          },
+          "command": {
+            "description": "Active Response command to run (as defined in Wazuh). If it starts with '!', it refers to a script name.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          },
+          "id": {
+            "computed": true,
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "message": {
+            "computed": true,
+            "description": "Response message from Wazuh after the command execution.",
+            "description_kind": "plain",
+            "type": "string"
+          },
+          "timestamp": {
+            "computed": true,
+            "description": "Timestamp when the command was executed.",
+            "description_kind": "plain",
+            "type": "string"
+          },
+          "total_affected": {
+            "computed": true,
+            "description": "Number of agents affected by the command.",
+            "description_kind": "plain",
+            "type": "number"
+          }
+        },
+        "description_kind": "plain"
+      },
+      "version": 0
+    },
+    "wazuh_agent": {
+      "block": {
+        "attributes": {
+          "agent_id": {
+            "computed": true,
+            "description": "Wazuh agent ID. If not set, the manager may assign one and it will be populated from the API response.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "force_after_registration_time": {
+            "description": "Time the agent must have been registered to allow forced insertion (e.g. \"1h\", \"2h\", \"7d\").",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "force_disconnected_time_enabled": {
+            "description": "Whether to enforce the disconnected_time condition when using force.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "bool"
+          },
+          "force_disconnected_time_value": {
+            "description": "Time the agent must have been disconnected to allow forced insertion (e.g. \"30m\", \"2h\", \"7d\").",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "force_enabled": {
+            "description": "If true, enable force insertion. Allows replacing existing agents matching name/ID/IP according to additional force conditions.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "bool"
+          },
+          "id": {
+            "computed": true,
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "ip": {
+            "description": "IP or IP/NET or ANY. If omitted, Wazuh will try to detect it automatically.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "key": {
+            "computed": true,
+            "description": "Shared key used for communication with the manager. If omitted, Wazuh may generate / manage it separately.",
+            "description_kind": "plain",
+            "optional": true,
+            "sensitive": true,
+            "type": "string"
+          },
+          "manager": {
+            "computed": true,
+            "description": "Manager hostname where the agent is connected.",
+            "description_kind": "plain",
+            "type": "string"
+          },
+          "name": {
+            "description": "Agent name in Wazuh.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          },
+          "node_name": {
+            "computed": true,
+            "description": "Cluster node name the agent is connected to (if any).",
+            "description_kind": "plain",
+            "type": "string"
+          },
+          "purge_on_destroy": {
+            "description": "If true, permanently delete the agent from the key store on destroy (DELETE /agents with purge=true).",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "bool"
+          },
+          "register_ip": {
+            "computed": true,
+            "description": "IP used when registering the agent.",
+            "description_kind": "plain",
+            "type": "string"
+          },
+          "status": {
+            "computed": true,
+            "description": "Agent status (e.g. active, pending, never_connected, disconnected).",
+            "description_kind": "plain",
+            "type": "string"
+          },
+          "version": {
+            "computed": true,
+            "description": "Agent version.",
+            "description_kind": "plain",
+            "type": "string"
+          }
+        },
+        "description_kind": "plain"
+      },
+      "version": 0
+    },
+    "wazuh_agent_group": {
+      "block": {
+        "attributes": {
+          "agent_id": {
+            "description": "Wazuh agent ID (e.g. \"001\"). If set, per-agent endpoints are used. If omitted, bulk /agents/group endpoints are used.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "agents_list": {
+            "description": "List of agent IDs for bulk operations via /agents/group. If agent_id is set, this is ignored.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": [
+              "list",
+              "string"
+            ]
+          },
+          "error_code": {
+            "computed": true,
+            "description": "Error code returned by Wazuh (0 = success, >0 indicates partial/failed states).",
+            "description_kind": "plain",
+            "type": "number"
+          },
+          "force_single_group": {
+            "description": "If true, removes the agent(s) from all groups they belong to and assigns them only to the specified group.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "bool"
+          },
+          "group_id": {
+            "description": "Wazuh group ID (group name) used in the assignment/removal operation.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          },
+          "id": {
+            "computed": true,
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "message": {
+            "computed": true,
+            "description": "Message returned by Wazuh about the assignment/removal operation.",
+            "description_kind": "plain",
+            "type": "string"
+          },
+          "timestamp": {
+            "computed": true,
+            "description": "UTC timestamp when the last operation (assign/remove) was performed.",
+            "description_kind": "plain",
+            "type": "string"
+          },
+          "total_affected": {
+            "computed": true,
+            "description": "Number of affected items according to the Wazuh API response.",
+            "description_kind": "plain",
+            "type": "number"
+          },
+          "total_failed": {
+            "computed": true,
+            "description": "Number of failed items according to the Wazuh API response.",
+            "description_kind": "plain",
+            "type": "number"
+          }
+        },
+        "description_kind": "plain"
+      },
+      "version": 0
+    },
+    "wazuh_agent_node_restart": {
+      "block": {
+        "attributes": {
+          "error_code": {
+            "computed": true,
+            "description": "Raw error code returned by Wazuh API (0 = success).",
+            "description_kind": "plain",
+            "type": "number"
+          },
+          "id": {
+            "computed": true,
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "message": {
+            "computed": true,
+            "description": "Message returned by Wazuh after sending the restart command.",
+            "description_kind": "plain",
+            "type": "string"
+          },
+          "node_id": {
+            "description": "Cluster node name whose agents should be restarted.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          },
+          "timestamp": {
+            "computed": true,
+            "description": "UTC timestamp when the restart request was sent.",
+            "description_kind": "plain",
+            "type": "string"
+          },
+          "total_affected": {
+            "computed": true,
+            "description": "Number of agents for which the restart command was processed.",
+            "description_kind": "plain",
+            "type": "number"
+          },
+          "total_failed": {
+            "computed": true,
+            "description": "Number of agents where the restart command failed.",
+            "description_kind": "plain",
+            "type": "number"
+          }
+        },
+        "description_kind": "plain"
+      },
+      "version": 0
+    },
+    "wazuh_agent_reconnect": {
+      "block": {
+        "attributes": {
+          "agents_list": {
+            "description": "Optional list of agent IDs to force reconnect (e.g. [\"001\", \"002\"]). If omitted, all agents are targeted.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": [
+              "list",
+              "string"
+            ]
+          },
+          "error_code": {
+            "computed": true,
+            "description": "Raw error code returned by the Wazuh API (0 = success).",
+            "description_kind": "plain",
+            "type": "number"
+          },
+          "id": {
+            "computed": true,
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "message": {
+            "computed": true,
+            "description": "Message returned by Wazuh after sending the force reconnect command.",
+            "description_kind": "plain",
+            "type": "string"
+          },
+          "timestamp": {
+            "computed": true,
+            "description": "UTC timestamp when the force reconnect request was sent.",
+            "description_kind": "plain",
+            "type": "string"
+          },
+          "total_affected": {
+            "computed": true,
+            "description": "Number of agents for which the force reconnect command was processed.",
+            "description_kind": "plain",
+            "type": "number"
+          },
+          "total_failed": {
+            "computed": true,
+            "description": "Number of agents where the force reconnect command failed.",
+            "description_kind": "plain",
+            "type": "number"
+          }
+        },
+        "description_kind": "plain"
+      },
+      "version": 0
+    },
+    "wazuh_agent_restart": {
+      "block": {
+        "attributes": {
+          "agents_list": {
+            "description": "Optional list of agent IDs to restart (e.g. [\"001\", \"002\"]). If omitted, all agents are restarted.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": [
+              "list",
+              "string"
+            ]
+          },
+          "error_code": {
+            "computed": true,
+            "description": "Raw error code returned by Wazuh API (0 = success, 2 = partial failure, etc.).",
+            "description_kind": "plain",
+            "type": "number"
+          },
+          "id": {
+            "computed": true,
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "message": {
+            "computed": true,
+            "description": "Message returned by Wazuh after sending the restart command.",
+            "description_kind": "plain",
+            "type": "string"
+          },
+          "timestamp": {
+            "computed": true,
+            "description": "UTC timestamp when the restart request was sent.",
+            "description_kind": "plain",
+            "type": "string"
+          },
+          "total_affected": {
+            "computed": true,
+            "description": "Number of agents for which the restart command was processed.",
+            "description_kind": "plain",
+            "type": "number"
+          },
+          "total_failed": {
+            "computed": true,
+            "description": "Number of agents where the restart command failed.",
+            "description_kind": "plain",
+            "type": "number"
+          }
+        },
+        "description_kind": "plain"
+      },
+      "version": 0
+    },
+    "wazuh_agent_restart_group": {
+      "block": {
+        "attributes": {
+          "error_code": {
+            "computed": true,
+            "description": "Raw error code returned by Wazuh API (0 = success, >0 indicates partial/failed states).",
+            "description_kind": "plain",
+            "type": "number"
+          },
+          "group_id": {
+            "description": "Wazuh group ID (group name) whose agents will be restarted.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          },
+          "id": {
+            "computed": true,
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "message": {
+            "computed": true,
+            "description": "Message returned by Wazuh after sending the restart command.",
+            "description_kind": "plain",
+            "type": "string"
+          },
+          "timestamp": {
+            "computed": true,
+            "description": "UTC timestamp when the restart request was sent.",
+            "description_kind": "plain",
+            "type": "string"
+          },
+          "total_affected": {
+            "computed": true,
+            "description": "Number of agents for which the restart command was processed.",
+            "description_kind": "plain",
+            "type": "number"
+          },
+          "total_failed": {
+            "computed": true,
+            "description": "Number of agents where the restart command failed.",
+            "description_kind": "plain",
+            "type": "number"
+          }
+        },
+        "description_kind": "plain"
+      },
+      "version": 0
+    },
+    "wazuh_agent_upgrade": {
+      "block": {
+        "attributes": {
+          "affected_items": {
+            "computed": true,
+            "description": "List of affected agents and their corresponding upgrade task IDs.",
+            "description_kind": "plain",
+            "type": [
+              "list",
+              [
+                "object",
+                {
+                  "agent": "string",
+                  "task_id": "number"
+                }
+              ]
+            ]
+          },
+          "agents_list": {
+            "description": "List of agent IDs to upgrade (e.g. [\"001\", \"002\"]) or the keyword \"all\" to select all agents.",
+            "description_kind": "plain",
+            "required": true,
+            "type": [
+              "list",
+              "string"
+            ]
+          },
+          "error_code": {
+            "computed": true,
+            "description": "Raw error code returned by Wazuh API (0 = success).",
+            "description_kind": "plain",
+            "type": "number"
+          },
+          "force": {
+            "description": "Force upgrade, even if the agent appears to be already on the requested version.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "bool"
+          },
+          "id": {
+            "computed": true,
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "message": {
+            "computed": true,
+            "description": "Message returned by Wazuh after creating the upgrade tasks.",
+            "description_kind": "plain",
+            "type": "string"
+          },
+          "package_type": {
+            "description": "Package type to use for the upgrade (e.g. \"rpm\" or \"deb\"). By default, the manager infers this.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "timestamp": {
+            "computed": true,
+            "description": "UTC timestamp when the upgrade request was sent.",
+            "description_kind": "plain",
+            "type": "string"
+          },
+          "total_affected": {
+            "computed": true,
+            "description": "Number of agents for which upgrade tasks were created.",
+            "description_kind": "plain",
+            "type": "number"
+          },
+          "total_failed": {
+            "computed": true,
+            "description": "Number of agents where upgrade tasks could not be created.",
+            "description_kind": "plain",
+            "type": "number"
+          },
+          "upgrade_version": {
+            "description": "Wazuh version to upgrade agents to (e.g. \"4.14.0\").",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "use_http": {
+            "description": "Use HTTP instead of HTTPS when downloading the WPK. Default is false (HTTPS).",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "bool"
+          },
+          "wpk_repo": {
+            "description": "WPK repository URL/path.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          }
+        },
+        "description_kind": "plain"
+      },
+      "version": 0
+    },
+    "wazuh_agent_upgrade_custom": {
+      "block": {
+        "attributes": {
+          "affected_items": {
+            "computed": true,
+            "description": "List of affected agents and their corresponding upgrade task IDs.",
+            "description_kind": "plain",
+            "type": [
+              "list",
+              [
+                "object",
+                {
+                  "agent": "string",
+                  "task_id": "number"
+                }
+              ]
+            ]
+          },
+          "agents_list": {
+            "description": "List of agent IDs to upgrade (e.g. [\"001\", \"002\"]) or the keyword \"all\" to select all agents.",
+            "description_kind": "plain",
+            "required": true,
+            "type": [
+              "list",
+              "string"
+            ]
+          },
+          "error_code": {
+            "computed": true,
+            "description": "Raw error code returned by Wazuh API (0 = success).",
+            "description_kind": "plain",
+            "type": "number"
+          },
+          "file_path": {
+            "description": "Full path to the WPK file on the Wazuh manager (must be under Wazuh installation directory, e.g. /var/ossec).",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          },
+          "id": {
+            "computed": true,
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "installer": {
+            "description": "Installation script to use (e.g. upgrade.sh or upgrade.bat). If omitted, Wazuh defaults apply.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "message": {
+            "computed": true,
+            "description": "Message returned by Wazuh after creating the custom upgrade tasks.",
+            "description_kind": "plain",
+            "type": "string"
+          },
+          "timestamp": {
+            "computed": true,
+            "description": "UTC timestamp when the custom upgrade request was sent.",
+            "description_kind": "plain",
+            "type": "string"
+          },
+          "total_affected": {
+            "computed": true,
+            "description": "Number of agents for which upgrade tasks were created.",
+            "description_kind": "plain",
+            "type": "number"
+          },
+          "total_failed": {
+            "computed": true,
+            "description": "Number of agents where upgrade tasks could not be created.",
+            "description_kind": "plain",
+            "type": "number"
+          }
+        },
+        "description_kind": "plain"
+      },
+      "version": 0
+    },
+    "wazuh_cdb_list": {
+      "block": {
+        "attributes": {
+          "content": {
+            "description": "CDB list file content to upload (plain text).",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          },
+          "filename": {
+            "description": "CDB list filename (e.g. 'lists/mylist.cdb'). The Wazuh API searches this recursively.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          },
+          "id": {
+            "computed": true,
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "overwrite": {
+            "description": "Whether to overwrite the file if it already exists. Maps to the 'overwrite' query parameter.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "bool"
+          }
+        },
+        "description_kind": "plain"
+      },
+      "version": 0
+    },
+    "wazuh_decoder": {
+      "block": {
+        "attributes": {
+          "content": {
+            "description": "Full XML content of the decoder file.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          },
+          "filename": {
+            "description": "Decoder XML filename (e.g. 'local_decoder.xml'). Only the filename, no absolute path.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          },
+          "id": {
+            "computed": true,
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "overwrite": {
+            "description": "Whether to overwrite the file if it already exists. Maps to 'overwrite' query parameter.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "bool"
+          },
+          "relative_dirname": {
+            "description": "Optional relative directory name where the decoder resides (e.g. 'decoders/local'). Maps to 'relative_dirname' query parameter.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          }
+        },
+        "description_kind": "plain"
+      },
+      "version": 0
+    },
+    "wazuh_event": {
+      "block": {
+        "attributes": {
+          "events": {
+            "description": "List of events to ingest. Each element is a string (plain text or JSON string). Max 100 events per request.",
+            "description_kind": "plain",
+            "required": true,
+            "type": [
+              "list",
+              "string"
+            ]
+          },
+          "id": {
+            "computed": true,
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "message": {
+            "computed": true,
+            "description": "Human-readable description returned by Wazuh after ingesting events.",
+            "description_kind": "plain",
+            "type": "string"
+          },
+          "timestamp": {
+            "computed": true,
+            "description": "Timestamp when the events were ingested.",
+            "description_kind": "plain",
+            "type": "string"
+          },
+          "total_affected": {
+            "computed": true,
+            "description": "Number of events successfully forwarded to analysisd.",
+            "description_kind": "plain",
+            "type": "number"
+          },
+          "total_failed": {
+            "computed": true,
+            "description": "Number of events that failed to be forwarded.",
+            "description_kind": "plain",
+            "type": "number"
+          }
+        },
+        "description_kind": "plain"
+      },
+      "version": 0
+    },
+    "wazuh_group": {
+      "block": {
+        "attributes": {
+          "group_id": {
+            "description": "Wazuh group name. Must match pattern [a-zA-Z0-9_.-] and not be '.' or '..'.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          },
+          "id": {
+            "computed": true,
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          }
+        },
+        "description_kind": "plain"
+      },
+      "version": 0
+    },
+    "wazuh_group_configuration": {
+      "block": {
+        "attributes": {
+          "configuration_xml": {
+            "description": "Full XML configuration for the group (content of agent.conf).",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          },
+          "group_id": {
+            "description": "Wazuh group ID (group name).",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          },
+          "id": {
+            "computed": true,
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          }
+        },
+        "description_kind": "plain"
+      },
+      "version": 0
+    },
+    "wazuh_logtest": {
+      "block": {
+        "attributes": {
+          "alert": {
+            "computed": true,
+            "description": "Whether the event raised an alert.",
+            "description_kind": "plain",
+            "type": "bool"
+          },
+          "codemsg": {
+            "computed": true,
+            "description": "Numeric code returned by logtest (e.g. 1 for no alert, 0 for success, etc.).",
+            "description_kind": "plain",
+            "type": "number"
+          },
+          "event": {
+            "description": "Event/log line to evaluate.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          },
+          "id": {
+            "computed": true,
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "location": {
+            "description": "Location string (path) used by logtest.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          },
+          "log_format": {
+            "description": "Log format for logtest (e.g. syslog, json, eventchannel, command, etc.).",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          },
+          "messages": {
+            "computed": true,
+            "description": "List of diagnostic messages returned by logtest.",
+            "description_kind": "plain",
+            "type": [
+              "list",
+              "string"
+            ]
+          },
+          "output": {
+            "computed": true,
+            "description": "Raw JSON output object from logtest, serialized as a string.",
+            "description_kind": "plain",
+            "type": "string"
+          },
+          "timestamp": {
+            "computed": true,
+            "description": "Timestamp when logtest was executed.",
+            "description_kind": "plain",
+            "type": "string"
+          },
+          "token": {
+            "computed": true,
+            "description": "Logtest session token. If omitted, a new session is created by Wazuh.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          }
+        },
+        "description_kind": "plain"
+      },
+      "version": 0
+    },
+    "wazuh_manager_configuration": {
+      "block": {
+        "attributes": {
+          "configuration_xml": {
+            "description": "Full ossec.conf XML content for the Wazuh manager configuration.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          },
+          "id": {
+            "computed": true,
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "last_updated_timestamp": {
+            "computed": true,
+            "description": "Timestamp when the manager configuration was last updated via Terraform.",
+            "description_kind": "plain",
+            "type": "string"
+          },
+          "message": {
+            "computed": true,
+            "description": "Message returned by Wazuh after updating the manager configuration.",
+            "description_kind": "plain",
+            "type": "string"
+          }
+        },
+        "description_kind": "plain"
+      },
+      "version": 0
+    },
+    "wazuh_manager_restart": {
+      "block": {
+        "attributes": {
+          "id": {
+            "computed": true,
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "message": {
+            "computed": true,
+            "description": "Message returned by Wazuh after sending the restart request.",
+            "description_kind": "plain",
+            "type": "string"
+          },
+          "timestamp": {
+            "computed": true,
+            "description": "UTC timestamp when the restart request was sent.",
+            "description_kind": "plain",
+            "type": "string"
+          },
+          "total_affected": {
+            "computed": true,
+            "description": "Number of managers/nodes affected by the restart request.",
+            "description_kind": "plain",
+            "type": "number"
+          },
+          "total_failed": {
+            "computed": true,
+            "description": "Number of managers/nodes where the restart request failed.",
+            "description_kind": "plain",
+            "type": "number"
+          }
+        },
+        "description_kind": "plain"
+      },
+      "version": 0
+    },
+    "wazuh_node_analysisd_reload": {
+      "block": {
+        "attributes": {
+          "id": {
+            "computed": true,
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "message": {
+            "computed": true,
+            "description": "Response message from Wazuh after sending the reload request.",
+            "description_kind": "plain",
+            "type": "string"
+          },
+          "nodes_list": {
+            "description": "List of node IDs to reload analysisd on. If empty, all nodes in the cluster will be targeted.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": [
+              "list",
+              "string"
+            ]
+          },
+          "timestamp": {
+            "computed": true,
+            "description": "Timestamp when the reload request was sent.",
+            "description_kind": "plain",
+            "type": "string"
+          },
+          "total_affected": {
+            "computed": true,
+            "description": "Number of nodes where the reload request was sent successfully.",
+            "description_kind": "plain",
+            "type": "number"
+          },
+          "total_failed": {
+            "computed": true,
+            "description": "Number of nodes where the reload request failed.",
+            "description_kind": "plain",
+            "type": "number"
+          }
+        },
+        "description_kind": "plain"
+      },
+      "version": 0
+    },
+    "wazuh_node_configuration": {
+      "block": {
+        "attributes": {
+          "configuration_xml": {
+            "description": "Full XML content of the node ossec.conf.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          },
+          "id": {
+            "computed": true,
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "node_id": {
+            "description": "Cluster node name (node_id) whose configuration is managed.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          }
+        },
+        "description_kind": "plain"
+      },
+      "version": 0
+    },
+    "wazuh_node_restart": {
+      "block": {
+        "attributes": {
+          "id": {
+            "computed": true,
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "message": {
+            "computed": true,
+            "description": "Response message from Wazuh after sending the restart request.",
+            "description_kind": "plain",
+            "type": "string"
+          },
+          "nodes_list": {
+            "description": "List of node IDs to restart. If empty, all nodes in the cluster will be restarted.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": [
+              "list",
+              "string"
+            ]
+          },
+          "timestamp": {
+            "computed": true,
+            "description": "Timestamp when the restart request was sent.",
+            "description_kind": "plain",
+            "type": "string"
+          },
+          "total_affected": {
+            "computed": true,
+            "description": "Number of nodes for which restart was requested.",
+            "description_kind": "plain",
+            "type": "number"
+          },
+          "total_failed": {
+            "computed": true,
+            "description": "Number of nodes where restart request failed.",
+            "description_kind": "plain",
+            "type": "number"
+          }
+        },
+        "description_kind": "plain"
+      },
+      "version": 0
+    },
+    "wazuh_policy": {
+      "block": {
+        "attributes": {
+          "id": {
+            "computed": true,
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "name": {
+            "description": "Policy name (\u2264 64 characters). Should be unique to allow reliable lookup on creation.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          },
+          "policy": {
+            "description": "JSON-encoded policy definition as expected by Wazuh (e.g. via jsonencode()).",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          },
+          "policy_id": {
+            "computed": true,
+            "description": "Numeric Wazuh policy ID as returned by the Wazuh API.",
+            "description_kind": "plain",
+            "type": "string"
+          }
+        },
+        "description_kind": "plain"
+      },
+      "version": 0
+    },
+    "wazuh_policy_role": {
+      "block": {
+        "attributes": {
+          "error_code": {
+            "computed": true,
+            "description": "Raw error code from the Wazuh API response (0 = success).",
+            "description_kind": "plain",
+            "type": "number"
+          },
+          "id": {
+            "computed": true,
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "message": {
+            "computed": true,
+            "description": "Message returned by Wazuh after linking/unlinking policies.",
+            "description_kind": "plain",
+            "type": "string"
+          },
+          "policy_ids": {
+            "description": "List of Wazuh policy IDs to link to this role.",
+            "description_kind": "plain",
+            "required": true,
+            "type": [
+              "list",
+              "number"
+            ]
+          },
+          "position": {
+            "description": "Optional security position for policies within the role.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "number"
+          },
+          "role_id": {
+            "description": "Wazuh role ID to which the policies will be assigned.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          },
+          "timestamp": {
+            "computed": true,
+            "description": "UTC timestamp (RFC3339) when this mapping was last applied.",
+            "description_kind": "plain",
+            "type": "string"
+          },
+          "total_affected": {
+            "computed": true,
+            "description": "Number of affected items reported by the Wazuh API.",
+            "description_kind": "plain",
+            "type": "number"
+          },
+          "total_failed": {
+            "computed": true,
+            "description": "Number of failed items reported by the Wazuh API.",
+            "description_kind": "plain",
+            "type": "number"
+          }
+        },
+        "description_kind": "plain"
+      },
+      "version": 0
+    },
+    "wazuh_role": {
+      "block": {
+        "attributes": {
+          "id": {
+            "computed": true,
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "name": {
+            "description": "Role name (max 64 characters).",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          },
+          "role_id": {
+            "computed": true,
+            "description": "Numeric Wazuh role ID. This matches the Terraform resource ID.",
+            "description_kind": "plain",
+            "type": "string"
+          }
+        },
+        "description_kind": "plain"
+      },
+      "version": 0
+    },
+    "wazuh_role_user": {
+      "block": {
+        "attributes": {
+          "error_code": {
+            "computed": true,
+            "description": "Raw Wazuh API 'error' code of the last operation.",
+            "description_kind": "plain",
+            "type": "number"
+          },
+          "id": {
+            "computed": true,
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "message": {
+            "computed": true,
+            "description": "Message returned by Wazuh after assigning/removing roles.",
+            "description_kind": "plain",
+            "type": "string"
+          },
+          "position": {
+            "description": "Security position for roles/policies (Wazuh 'position' parameter). Applies when assigning roles.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "number"
+          },
+          "role_ids": {
+            "description": "List of Wazuh role IDs assigned to the user.",
+            "description_kind": "plain",
+            "required": true,
+            "type": [
+              "list",
+              "string"
+            ]
+          },
+          "timestamp": {
+            "computed": true,
+            "description": "UTC timestamp of the last assign/remove operation.",
+            "description_kind": "plain",
+            "type": "string"
+          },
+          "total_affected": {
+            "computed": true,
+            "description": "Number of items affected by the last assign/remove operation.",
+            "description_kind": "plain",
+            "type": "number"
+          },
+          "total_failed": {
+            "computed": true,
+            "description": "Number of items that failed in the last assign/remove operation.",
+            "description_kind": "plain",
+            "type": "number"
+          },
+          "user_id": {
+            "description": "Wazuh user ID to which roles are assigned.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          }
+        },
+        "description_kind": "plain"
+      },
+      "version": 0
+    },
+    "wazuh_rootcheck": {
+      "block": {
+        "attributes": {
+          "agent_id": {
+            "description": "Wazuh agent ID (e.g. '001') for which rootcheck is managed.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          },
+          "id": {
+            "computed": true,
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "last_scan_timestamp": {
+            "computed": true,
+            "description": "Timestamp when the last rootcheck scan was triggered via Terraform.",
+            "description_kind": "plain",
+            "type": "string"
+          },
+          "results_message": {
+            "computed": true,
+            "description": "Message returned when fetching rootcheck results.",
+            "description_kind": "plain",
+            "type": "string"
+          },
+          "results_total_affected": {
+            "computed": true,
+            "description": "Total number of rootcheck items returned for this agent.",
+            "description_kind": "plain",
+            "type": "number"
+          },
+          "results_total_failed": {
+            "computed": true,
+            "description": "Number of failed items when retrieving rootcheck results.",
+            "description_kind": "plain",
+            "type": "number"
+          },
+          "scan_message": {
+            "computed": true,
+            "description": "Message returned by Wazuh when starting rootcheck scan.",
+            "description_kind": "plain",
+            "type": "string"
+          },
+          "scan_total_affected": {
+            "computed": true,
+            "description": "Number of agents for which rootcheck scan was restarted (should include this agent).",
+            "description_kind": "plain",
+            "type": "number"
+          },
+          "scan_total_failed": {
+            "computed": true,
+            "description": "Number of agents where starting rootcheck scan failed.",
+            "description_kind": "plain",
+            "type": "number"
+          }
+        },
+        "description_kind": "plain"
+      },
+      "version": 0
+    },
+    "wazuh_rule": {
+      "block": {
+        "attributes": {
+          "content": {
+            "description": "Full XML content of the Wazuh rules file.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          },
+          "filename": {
+            "description": "Name of the rules file (e.g. 'local_rules.xml').",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          },
+          "id": {
+            "computed": true,
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "overwrite": {
+            "description": "Whether to overwrite an existing rules file with the same name.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "bool"
+          },
+          "relative_dirname": {
+            "description": "Optional relative directory under the Wazuh rules path (e.g. 'rules').",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          }
+        },
+        "description_kind": "plain"
+      },
+      "version": 0
+    },
+    "wazuh_security_config": {
+      "block": {
+        "attributes": {
+          "auth_token_exp_timeout": {
+            "computed": true,
+            "description": "Time in seconds until the JWT token expires (>= 30).",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "number"
+          },
+          "id": {
+            "computed": true,
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "rbac_mode": {
+            "computed": true,
+            "description": "RBAC mode: 'white' or 'black'.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          }
+        },
+        "description_kind": "plain"
+      },
+      "version": 0
+    },
+    "wazuh_security_rule": {
+      "block": {
+        "attributes": {
+          "id": {
+            "computed": true,
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "name": {
+            "description": "Security rule name (<= 64 characters).",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          },
+          "rule": {
+            "description": "JSON-encoded security rule body as expected by the Wazuh API.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          },
+          "rule_id": {
+            "computed": true,
+            "description": "Numeric Wazuh security rule ID.",
+            "description_kind": "plain",
+            "type": "string"
+          }
+        },
+        "description_kind": "plain"
+      },
+      "version": 0
+    },
+    "wazuh_security_rule_role": {
+      "block": {
+        "attributes": {
+          "error_code": {
+            "computed": true,
+            "description": "Raw error code returned by the Wazuh API (0 = success).",
+            "description_kind": "plain",
+            "type": "number"
+          },
+          "id": {
+            "computed": true,
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "message": {
+            "computed": true,
+            "description": "Message returned by Wazuh after linking/unlinking rules.",
+            "description_kind": "plain",
+            "type": "string"
+          },
+          "role_id": {
+            "description": "ID of the Wazuh role to which security rules will be linked.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          },
+          "rule_ids": {
+            "description": "List of security rule IDs to link to this role.",
+            "description_kind": "plain",
+            "required": true,
+            "type": [
+              "list",
+              "number"
+            ]
+          },
+          "timestamp": {
+            "computed": true,
+            "description": "UTC timestamp when the relation was last applied.",
+            "description_kind": "plain",
+            "type": "string"
+          },
+          "total_affected": {
+            "computed": true,
+            "description": "Number of security rules for which the relation was processed.",
+            "description_kind": "plain",
+            "type": "number"
+          },
+          "total_failed": {
+            "computed": true,
+            "description": "Number of security rules where the relation failed.",
+            "description_kind": "plain",
+            "type": "number"
+          }
+        },
+        "description_kind": "plain"
+      },
+      "version": 0
+    },
+    "wazuh_syscheck": {
+      "block": {
+        "attributes": {
+          "agent_id": {
+            "description": "Wazuh agent ID (e.g. '001') for which syscheck (FIM) is managed.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          },
+          "id": {
+            "computed": true,
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "last_scan_timestamp": {
+            "computed": true,
+            "description": "Timestamp when the last syscheck scan was triggered via Terraform.",
+            "description_kind": "plain",
+            "type": "string"
+          },
+          "results_message": {
+            "computed": true,
+            "description": "Message returned when fetching FIM findings for the agent.",
+            "description_kind": "plain",
+            "type": "string"
+          },
+          "results_total_affected": {
+            "computed": true,
+            "description": "Total number of FIM findings (items) returned for this agent.",
+            "description_kind": "plain",
+            "type": "number"
+          },
+          "results_total_failed": {
+            "computed": true,
+            "description": "Number of failed items when retrieving FIM findings.",
+            "description_kind": "plain",
+            "type": "number"
+          },
+          "scan_message": {
+            "computed": true,
+            "description": "Message returned by Wazuh when the syscheck scan is started.",
+            "description_kind": "plain",
+            "type": "string"
+          },
+          "scan_total_affected": {
+            "computed": true,
+            "description": "Number of agents for which the syscheck scan was restarted.",
+            "description_kind": "plain",
+            "type": "number"
+          },
+          "scan_total_failed": {
+            "computed": true,
+            "description": "Number of agents where starting the syscheck scan failed.",
+            "description_kind": "plain",
+            "type": "number"
+          }
+        },
+        "description_kind": "plain"
+      },
+      "version": 0
+    },
+    "wazuh_user": {
+      "block": {
+        "attributes": {
+          "id": {
+            "computed": true,
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "password": {
+            "description": "Password for the Wazuh API user. On update, changing this will rotate the user's password.",
+            "description_kind": "plain",
+            "optional": true,
+            "sensitive": true,
+            "type": "string"
+          },
+          "user_id": {
+            "computed": true,
+            "description": "Numeric Wazuh user ID. This matches the Terraform resource ID.",
+            "description_kind": "plain",
+            "type": "string"
+          },
+          "username": {
+            "description": "Wazuh API username (4\u201364 characters).",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          }
+        },
+        "description_kind": "plain"
+      },
+      "version": 0
+    }
+  }
+}
