@@ -22,6 +22,19 @@ help:
 	@echo "  down                   Stop Docker Compose services"
 	@echo "  go-fmt-check           Check formatting of Go source files"
 	@echo "  go-fmt                 Format Go source files"
+	@echo "  validate-local         Validate examples/ and e2e-tests/ against the local build"
+	@echo "  lint                   Run golangci-lint"
+	@echo "  unit-test              Run the unit tests (real Terraform against a fake Wazuh API)"
+	@echo "  test-coverage          Unit tests with a coverage profile"
+	@echo "  acc-up / acc-down      Start / stop a Wazuh manager for the acceptance tests (WAZUH_VERSION=4.14.11|5.0.0)"
+	@echo "  testacc                Run the acceptance tests against the manager of acc-up"
+	@echo "  schema-lint            Check every schema field has a description"
+	@echo "  sensitive-lint         Check secret-like fields are marked sensitive"
+	@echo "  import-doc-lint        Check importable resources document import"
+	@echo "  docs-drift-check       Check the templates against the schema"
+	@echo "  docs-generate          Generate docs/ from templates/ (tfplugindocs)"
+	@echo "  docs-generate-check    Fail when docs/ is not what docs-generate produces"
+	@echo "  govulncheck            Scan the provider binary for known vulnerabilities"
 	@echo ""
 	@echo "Environment:"
 	@echo "  TDIR                   Directory to run Terraform/OpenTofu in (set internally)"
@@ -35,8 +48,27 @@ build:
 
 .PHONY: install-plugin
 install-plugin:
-	mkdir -p ~/.terraform.d/plugins/localdomain/local/wazuh/0.1.0/linux_amd64/
-	cp terraform-provider-wazuh ~/.terraform.d/plugins/localdomain/local/wazuh/0.1.0/linux_amd64/
+	mkdir -p ~/.terraform.d/plugins/localdomain/local/wazuh/0.1.0/$$(go env GOOS)_$$(go env GOARCH)/
+	cp terraform-provider-wazuh ~/.terraform.d/plugins/localdomain/local/wazuh/0.1.0/$$(go env GOOS)_$$(go env GOARCH)/
+
+# validate-local validates every configuration with the provider built from
+# this checkout (dev_overrides), so types not released yet validate too.
+DEV_DIR := $(CURDIR)/.dev
+TF_BIN ?= terraform
+
+.PHONY: validate-local
+validate-local:
+	@mkdir -p $(DEV_DIR)
+	go build -o $(DEV_DIR)/terraform-provider-wazuh .
+	@printf 'provider_installation {\n  dev_overrides {\n    "grulicht/wazuh" = "%s"\n  }\n  direct {}\n}\n' "$(DEV_DIR)" > $(DEV_DIR)/terraformrc
+	@status=0; for dir in $$(find examples e2e-tests -mindepth 1 -maxdepth 1 -type d); do \
+		[ -f $$dir/main.tf ] || continue; \
+		if TF_CLI_CONFIG_FILE=$(DEV_DIR)/terraformrc $(TF_BIN) -chdir=$$dir validate -no-color >/dev/null 2>$(DEV_DIR)/err; then \
+			echo "ok   $$dir"; \
+		else \
+			echo "FAIL $$dir"; cat $(DEV_DIR)/err; status=1; \
+		fi; \
+	done; exit $$status
 
 .PHONY: init
 init:
@@ -156,3 +188,93 @@ go-fmt:
 	@echo "Formatting Go code..."
 	@find . -type f -name '*.go' 2>/dev/null | xargs gofmt -s -w
 	@echo "Done."
+
+### Tests and lints
+
+GOBIN := $(shell go env GOPATH)/bin
+
+.PHONY: lint
+lint:
+	go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
+	$(GOBIN)/golangci-lint run ./internal/ .
+
+# The upgrade tests apply with v1.0.0 first: they install it from a local
+# mirror (scripts/tf-test-mirror.sh) instead of the registry.
+TF_TEST_MIRROR_DIR ?= $(CURDIR)/.tfmirror
+
+.PHONY: unit-test
+unit-test:
+	TF_CLI_CONFIG_FILE="$$(scripts/tf-test-mirror.sh "$(TF_TEST_MIRROR_DIR)")" \
+		go test ./... -count=1 -race -timeout 30m
+
+.PHONY: test-coverage
+test-coverage:
+	TF_CLI_CONFIG_FILE="$$(scripts/tf-test-mirror.sh "$(TF_TEST_MIRROR_DIR)")" \
+		go test ./internal/ -count=1 -timeout 30m -covermode=atomic -coverprofile=coverage.out
+	@go tool cover -func=coverage.out | tail -1
+
+# Acceptance tests against a Wazuh manager in Docker (no indexer, no
+# dashboard): make acc-up WAZUH_VERSION=5.0.0 && make testacc && make acc-down
+WAZUH_VERSION ?= 4.14.11
+WAZUH_MAJOR = $(firstword $(subst ., ,$(WAZUH_VERSION)))
+ACC_COMPOSE = docker compose -p wazuh-acc -f docker/acc/docker-compose.$(WAZUH_MAJOR).yml
+ACC_USER = $(if $(filter 4,$(WAZUH_MAJOR)),wazuh-wui,wazuh)
+ACC_PASSWORD = $(if $(filter 4,$(WAZUH_MAJOR)),MyS3cr37P450r.*-,Acc-Api-Passw0rd.)
+
+.PHONY: acc-up
+acc-up:
+	@if [ "$(WAZUH_MAJOR)" -ge 5 ]; then scripts/acc-certs.sh >/dev/null; fi
+	WAZUH_VERSION=$(WAZUH_VERSION) $(ACC_COMPOSE) up -d
+	@for i in $$(seq 1 60); do \
+		if curl -ksf -u '$(ACC_USER):$(ACC_PASSWORD)' -X POST https://localhost:55000/security/user/authenticate >/dev/null; then \
+			echo "Wazuh $(WAZUH_VERSION) API is up"; exit 0; fi; \
+		sleep 5; \
+	done; $(ACC_COMPOSE) logs --tail 50; echo "Wazuh API did not come up"; exit 1
+
+.PHONY: acc-down
+acc-down:
+	$(ACC_COMPOSE) down -v
+
+.PHONY: testacc
+testacc:
+	TF_ACC=1 WAZUH_ENDPOINT=$${WAZUH_ENDPOINT:-https://localhost:55000} \
+	WAZUH_USER="$${WAZUH_USER:-$(ACC_USER)}" WAZUH_PASSWORD="$${WAZUH_PASSWORD:-$(ACC_PASSWORD)}" \
+	TF_CLI_CONFIG_FILE="$$(scripts/tf-test-mirror.sh "$(TF_TEST_MIRROR_DIR)")" \
+		go test ./internal/ -v -count=1 -timeout 60m -run '^TestAcc'
+
+.PHONY: schema-lint
+schema-lint:
+	go run ./internal/tools/schemalint ./internal/
+
+.PHONY: sensitive-lint
+sensitive-lint:
+	go run ./internal/tools/sensitivelint ./internal/
+
+.PHONY: import-doc-lint
+import-doc-lint:
+	go run ./internal/tools/importdoclint .
+
+.PHONY: docs-drift-check
+docs-drift-check:
+	go run ./internal/tools/docsdriftlint .
+
+# docs/ is generated by terraform-plugin-docs from templates/ and the schema:
+# edit templates/<kind>/<name>.md.tmpl, never docs/, then run docs-generate.
+TFPLUGINDOCS = go run github.com/hashicorp/terraform-plugin-docs/cmd/tfplugindocs@v0.25.0
+
+.PHONY: docs-generate
+docs-generate:
+	$(TFPLUGINDOCS) generate --provider-name wazuh --rendered-provider-name Wazuh
+
+.PHONY: docs-generate-check
+docs-generate-check: docs-generate
+	@if [ -n "$$(git status --porcelain -- docs/)" ]; then \
+		git status --short -- docs/; \
+		echo "docs/ is out of date: edit templates/ and run 'make docs-generate'."; exit 1; \
+	fi
+	@echo "docs/ is up to date."
+
+.PHONY: govulncheck
+govulncheck: build
+	go install golang.org/x/vuln/cmd/govulncheck@latest
+	$(GOBIN)/govulncheck -mode binary terraform-provider-wazuh

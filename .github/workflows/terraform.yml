@@ -27,11 +27,15 @@ jobs:
       - name: Show Terraform version
         run: terraform version
 
-      - name: Initialize Terraform
-        run: make init
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
 
+      # Against the provider built from this checkout, so types that are not
+      # released yet validate too.
       - name: Validate Terraform configuration
-        run: make validate
+        run: make validate-local TF_BIN=terraform
 
       - name: Check Terraform formatting
         run: make fmt-check

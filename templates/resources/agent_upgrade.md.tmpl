@@ -1,0 +1,23 @@
+---
+page_title: "{{ .Name }} {{ .Type }} - {{ .RenderedProviderName }}"
+subcategory: ""
+description: |-
+{{ .Description | plainmarkdown | trimspace | prefixlines "  " }}
+---
+
+# {{ .Name }} ({{ .Type }})
+
+{{ .Description | trimspace }}
+
+This resource sends a one-off request. It is sent when the resource is created and again whenever an argument or `triggers` changes; destroying the resource does not undo it.
+
+## Example Usage
+
+```terraform
+resource "wazuh_agent_upgrade" "web" {
+  agents_list     = ["001", "002"]
+  upgrade_version = "4.14.2"
+}
+```
+
+{{ .SchemaMarkdown | trimspace }}

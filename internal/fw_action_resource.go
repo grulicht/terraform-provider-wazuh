@@ -122,6 +122,9 @@ func (r *actionResource[T]) Delete(ctx context.Context, req resource.DeleteReque
 	r.spec.del(ctx, r.client, &m, &resp.Diagnostics)
 }
 
+// importable reports whether the resource supports import (tools_schema.go).
+func (r *actionResource[T]) importable() bool { return r.spec.importAttr != "" }
+
 func (r *actionResource[T]) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
 	if r.spec.importAttr == "" {
 		resp.Diagnostics.AddError("Import not supported", "wazuh_"+r.spec.name+" records a one-off request and cannot be imported.")

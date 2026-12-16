@@ -1,0 +1,47 @@
+---
+page_title: "{{ .Name }} {{ .Type }} - {{ .RenderedProviderName }}"
+subcategory: ""
+description: |-
+{{ .Description | plainmarkdown | trimspace | prefixlines "  " }}
+---
+
+# {{ .Name }} ({{ .Type }})
+
+{{ .Description | trimspace }}
+
+Validate a new configuration with the `wazuh_config_validation` data source before restarting.
+
+## Example Usage
+
+```terraform
+data "wazuh_cluster_nodes" "all" {}
+
+resource "wazuh_node_configuration" "master" {
+  node_id           = "node01"
+  configuration_xml = file("${path.module}/node01.conf")
+}
+
+resource "wazuh_node_restart" "apply" {
+  nodes_list = ["node01"]
+  triggers   = { config = sha1(wazuh_node_configuration.master.configuration_xml) }
+}
+```
+
+{{ .SchemaMarkdown | trimspace }}
+
+## Import
+
+Import with the node name:
+
+```shell
+terraform import wazuh_node_configuration.example node01
+```
+
+Or with an `import` block (Terraform 1.5+):
+
+```terraform
+import {
+  to = wazuh_node_configuration.example
+  id = "node01"
+}
+```

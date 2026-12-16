@@ -99,13 +99,17 @@ data "wazuh_group_configuration" "g" {
 			resource.TestCheckResourceAttrPair("data.wazuh_group_configuration.g", "agents.0", "wazuh_agent.a", "id"),
 		)},
 		resource.TestStep{Config: cfg, ConfigPlanChecks: emptyPlan()},
-		resource.TestStep{Config: cfg, ResourceName: "wazuh_agent.a", ImportState: true, ImportStateIdFunc: attrOf("wazuh_agent.a", "id"),
-			ImportStateVerify: true, ImportStateVerifyIgnore: []string{"purge_on_destroy"}},
-		resource.TestStep{Config: cfg, ResourceName: "wazuh_agent_group.ag", ImportState: true,
+		resource.TestStep{
+			Config: cfg, ResourceName: "wazuh_agent.a", ImportState: true, ImportStateIdFunc: attrOf("wazuh_agent.a", "id"),
+			ImportStateVerify: true, ImportStateVerifyIgnore: []string{"purge_on_destroy"},
+		},
+		resource.TestStep{
+			Config: cfg, ResourceName: "wazuh_agent_group.ag", ImportState: true,
 			ImportStateIdFunc: func(s *terraform.State) (string, error) {
 				id, err := attrOf("wazuh_agent.a", "id")(s)
 				return id + ":" + group, err
-			}, ImportStateVerify: true, ImportStateVerifyIgnore: []string{"message", "total_affected", "total_failed", "error_code", "timestamp"}},
+			}, ImportStateVerify: true, ImportStateVerifyIgnore: []string{"message", "total_affected", "total_failed", "error_code", "timestamp"},
+		},
 		resource.TestStep{
 			PreConfig: func() {
 				id := agentIDByName(t, name)
@@ -171,10 +175,14 @@ data "wazuh_role" "mine" {
 		resource.TestStep{Config: conf("allow", false), ConfigPlanChecks: emptyPlan()},
 		resource.TestStep{Config: conf("deny", true), Check: resource.TestCheckResourceAttr("wazuh_user.u", "allow_run_as", "true")},
 		resource.TestStep{Config: conf("deny", true), ConfigPlanChecks: emptyPlan()},
-		resource.TestStep{Config: conf("deny", true), ResourceName: "wazuh_policy.p", ImportState: true,
-			ImportStateIdFunc: attrOf("wazuh_policy.p", "id"), ImportStateVerify: true},
-		resource.TestStep{Config: conf("deny", true), ResourceName: "wazuh_user.u", ImportState: true,
-			ImportStateIdFunc: attrOf("wazuh_user.u", "id"), ImportStateVerify: true, ImportStateVerifyIgnore: []string{"password"}},
+		resource.TestStep{
+			Config: conf("deny", true), ResourceName: "wazuh_policy.p", ImportState: true,
+			ImportStateIdFunc: attrOf("wazuh_policy.p", "id"), ImportStateVerify: true,
+		},
+		resource.TestStep{
+			Config: conf("deny", true), ResourceName: "wazuh_user.u", ImportState: true,
+			ImportStateIdFunc: attrOf("wazuh_user.u", "id"), ImportStateVerify: true, ImportStateVerifyIgnore: []string{"password"},
+		},
 	)
 }
 
@@ -226,8 +234,10 @@ data "wazuh_rules" "r" {
 		resource.TestStep{Config: conf(3), Check: resource.TestCheckResourceAttr("data.wazuh_rules.r", "items.0.id", "199001")},
 		resource.TestStep{Config: conf(3), ConfigPlanChecks: emptyPlan()},
 		resource.TestStep{Config: conf(5), Check: resource.TestCheckResourceAttr("data.wazuh_rules.r", "items.0.level", "5")},
-		resource.TestStep{Config: conf(5), ResourceName: "wazuh_rule.r", ImportState: true, ImportStateId: file,
-			ImportStateVerify: true, ImportStateVerifyIgnore: []string{"content"}},
+		resource.TestStep{
+			Config: conf(5), ResourceName: "wazuh_rule.r", ImportState: true, ImportStateId: file,
+			ImportStateVerify: true, ImportStateVerifyIgnore: []string{"content"},
+		},
 	)
 }
 
@@ -287,8 +297,10 @@ data "wazuh_enrollment_tokens" "t" { depends_on = [wazuh_enrollment_token.t] }`,
 			resource.TestCheckTypeSetElemNestedAttrs("data.wazuh_enrollment_tokens.t", "tokens.*", map[string]string{"description": "terraform acceptance test", "revoked": "false"}),
 		)},
 		resource.TestStep{Config: cfg, ConfigPlanChecks: emptyPlan()},
-		resource.TestStep{Config: cfg, ResourceName: "wazuh_enrollment_token.t", ImportState: true,
+		resource.TestStep{
+			Config: cfg, ResourceName: "wazuh_enrollment_token.t", ImportState: true,
 			ImportStateIdFunc: attrOf("wazuh_enrollment_token.t", "id"), ImportStateVerify: true,
-			ImportStateVerifyIgnore: []string{"token", "ttl", "pin_hex"}},
+			ImportStateVerifyIgnore: []string{"token", "ttl", "pin_hex"},
+		},
 	)
 }

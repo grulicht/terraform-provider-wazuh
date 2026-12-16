@@ -337,7 +337,8 @@ func (r *roleLinkResource) Configure(_ context.Context, req resource.ConfigureRe
 
 func (r *roleLinkResource) get(ctx context.Context, src interface {
 	GetAttribute(context.Context, path.Path, any) diag.Diagnostics
-}, diags *diag.Diagnostics) *roleLinkModel {
+}, diags *diag.Diagnostics,
+) *roleLinkModel {
 	m := &roleLinkModel{}
 	diags.Append(src.GetAttribute(ctx, path.Root("id"), &m.ID)...)
 	diags.Append(src.GetAttribute(ctx, path.Root("role_id"), &m.RoleID)...)
@@ -356,7 +357,8 @@ func (r *roleLinkResource) get(ctx context.Context, src interface {
 
 func (r *roleLinkResource) set(ctx context.Context, dst interface {
 	SetAttribute(context.Context, path.Path, any) diag.Diagnostics
-}, m *roleLinkModel, diags *diag.Diagnostics) {
+}, m *roleLinkModel, diags *diag.Diagnostics,
+) {
 	diags.Append(dst.SetAttribute(ctx, path.Root("id"), m.ID)...)
 	diags.Append(dst.SetAttribute(ctx, path.Root("role_id"), m.RoleID)...)
 	diags.Append(dst.SetAttribute(ctx, path.Root(r.listAttr), m.IDs)...)

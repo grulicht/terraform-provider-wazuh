@@ -155,7 +155,8 @@ func (r *securityObjectResource) Configure(_ context.Context, req resource.Confi
 // get and set map the model to the attributes of the type.
 func (r *securityObjectResource) get(ctx context.Context, src interface {
 	GetAttribute(context.Context, path.Path, any) diag.Diagnostics
-}, diags *diag.Diagnostics) *securityObjectModel {
+}, diags *diag.Diagnostics,
+) *securityObjectModel {
 	m := &securityObjectModel{}
 	diags.Append(src.GetAttribute(ctx, path.Root("id"), &m.ID)...)
 	diags.Append(src.GetAttribute(ctx, path.Root("name"), &m.Name)...)
@@ -168,7 +169,8 @@ func (r *securityObjectResource) get(ctx context.Context, src interface {
 
 func (r *securityObjectResource) set(ctx context.Context, dst interface {
 	SetAttribute(context.Context, path.Path, any) diag.Diagnostics
-}, m *securityObjectModel, diags *diag.Diagnostics) {
+}, m *securityObjectModel, diags *diag.Diagnostics,
+) {
 	diags.Append(dst.SetAttribute(ctx, path.Root("id"), m.ID)...)
 	diags.Append(dst.SetAttribute(ctx, path.Root("name"), m.Name)...)
 	diags.Append(dst.SetAttribute(ctx, path.Root(r.idAttr), m.ObjectID)...)

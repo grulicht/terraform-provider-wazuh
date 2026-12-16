@@ -1,0 +1,37 @@
+---
+page_title: "{{ .Name }} {{ .Type }} - {{ .RenderedProviderName }}"
+subcategory: ""
+description: |-
+{{ .Description | plainmarkdown | trimspace | prefixlines "  " }}
+---
+
+# {{ .Name }} ({{ .Type }})
+
+{{ .Description | trimspace }}
+
+## Example Usage
+
+```terraform
+resource "wazuh_group" "web" {
+  group_id = "web"
+}
+```
+
+{{ .SchemaMarkdown | trimspace }}
+
+## Import
+
+Import with the group name:
+
+```shell
+terraform import wazuh_group.example web
+```
+
+Or with an `import` block (Terraform 1.5+):
+
+```terraform
+import {
+  to = wazuh_group.example
+  id = "web"
+}
+```

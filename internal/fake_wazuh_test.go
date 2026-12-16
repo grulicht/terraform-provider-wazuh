@@ -537,7 +537,7 @@ func init() {
 		RespondJSON(200, map[string]any{"data": map[string]any{"token": "secret-" + id, "id": id, "address": b["address"], "expires": t["expires"], "pin_hex": "ab12"}, "error": 0})(w, r)
 	})
 	fakeOn("GET", "/agents/enrollment-tokens", func(f *fakeWazuh, w http.ResponseWriter, _ *http.Request, _ []string) {
-		var items []any
+		items := make([]any, 0, len(f.tokens))
 		for _, id := range sortedKeys(f.tokens) {
 			items = append(items, f.tokens[id])
 		}
@@ -552,13 +552,27 @@ func init() {
 
 	// --- one-off actions: a generic success ---
 	for _, a := range []struct{ method, pattern string }{
-		{"PUT", "/agents/restart"}, {"PUT", "/agents/[0-9]+/restart"}, {"PUT", "/agents/group/[^/]+/restart"},
-		{"PUT", "/agents/reconnect"}, {"PUT", "/agents/node/[^/]+/restart"}, {"PUT", "/manager/restart"},
-		{"PUT", "/manager/analysisd/reload"}, {"PUT", "/cluster/restart"}, {"PUT", "/cluster/analysisd/reload"},
-		{"POST", "/events"}, {"PUT", "/active-response"}, {"PUT", "/rootcheck"}, {"PUT", "/syscheck"},
-		{"DELETE", "/rootcheck/[0-9]+"}, {"DELETE", "/syscheck/[0-9]+"}, {"DELETE", "/logtest/sessions/.+"},
-		{"PUT", "/agents/reload"}, {"PUT", "/agents/[0-9]+/reload"}, {"PUT", "/agents/group/[^/]+/reload"},
-		{"PUT", "/cluster/reload"}, {"PUT", "/agents/scan/vulnerability"},
+		{"PUT", "/agents/restart"},
+		{"PUT", "/agents/[0-9]+/restart"},
+		{"PUT", "/agents/group/[^/]+/restart"},
+		{"PUT", "/agents/reconnect"},
+		{"PUT", "/agents/node/[^/]+/restart"},
+		{"PUT", "/manager/restart"},
+		{"PUT", "/manager/analysisd/reload"},
+		{"PUT", "/cluster/restart"},
+		{"PUT", "/cluster/analysisd/reload"},
+		{"POST", "/events"},
+		{"PUT", "/active-response"},
+		{"PUT", "/rootcheck"},
+		{"PUT", "/syscheck"},
+		{"DELETE", "/rootcheck/[0-9]+"},
+		{"DELETE", "/syscheck/[0-9]+"},
+		{"DELETE", "/logtest/sessions/.+"},
+		{"PUT", "/agents/reload"},
+		{"PUT", "/agents/[0-9]+/reload"},
+		{"PUT", "/agents/group/[^/]+/reload"},
+		{"PUT", "/cluster/reload"},
+		{"PUT", "/agents/scan/vulnerability"},
 	} {
 		fakeOn(a.method, a.pattern, func(_ *fakeWazuh, w http.ResponseWriter, r *http.Request, _ []string) {
 			items := ids(r, "agents_list")
@@ -577,8 +591,9 @@ func init() {
 	})
 	for _, p := range []string{"/agents/upgrade", "/agents/upgrade_custom"} {
 		fakeOn("PUT", p, func(_ *fakeWazuh, w http.ResponseWriter, r *http.Request, _ []string) {
-			var items []any
-			for i, id := range ids(r, "agents_list") {
+			agents := ids(r, "agents_list")
+			items := make([]any, 0, len(agents))
+			for i, id := range agents {
 				items = append(items, map[string]any{"agent": id, "task_id": i + 1})
 			}
 			ok(w, items...)

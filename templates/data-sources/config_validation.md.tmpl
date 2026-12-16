@@ -1,0 +1,27 @@
+---
+page_title: "{{ .Name }} {{ .Type }} - {{ .RenderedProviderName }}"
+subcategory: ""
+description: |-
+{{ .Description | plainmarkdown | trimspace | prefixlines "  " }}
+---
+
+# {{ .Name }} ({{ .Type }})
+
+{{ .Description | trimspace }}
+
+## Example Usage
+
+```terraform
+data "wazuh_config_validation" "this" {
+  depends_on = [wazuh_node_configuration.master]
+}
+
+check "configuration" {
+  assert {
+    condition     = data.wazuh_config_validation.this.valid
+    error_message = "The Wazuh configuration is invalid."
+  }
+}
+```
+
+{{ .SchemaMarkdown | trimspace }}

@@ -235,14 +235,3 @@ func (r *RecordedRequest) DecodeJSON(v any) error {
 	}
 	return json.NewDecoder(strings.NewReader(string(r.Body))).Decode(v)
 }
-
-// queryValue returns one query parameter of a recorded request.
-func (r *RecordedRequest) queryValue(name string) string {
-	for _, kv := range strings.Split(r.Query, "&") {
-		k, v, _ := strings.Cut(kv, "=")
-		if k == name {
-			return strings.ReplaceAll(v, "%2C", ",")
-		}
-	}
-	return ""
-}

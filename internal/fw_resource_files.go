@@ -93,7 +93,8 @@ func (r *rulesetFileResource) Configure(_ context.Context, req resource.Configur
 
 func (r *rulesetFileResource) get(ctx context.Context, getter interface {
 	Get(context.Context, any) diag.Diagnostics
-}, diags *diag.Diagnostics) *rulesetFileModel {
+}, diags *diag.Diagnostics,
+) *rulesetFileModel {
 	if r.relativeDir {
 		var m rulesetFileModel
 		diags.Append(getter.Get(ctx, &m)...)
@@ -106,7 +107,8 @@ func (r *rulesetFileResource) get(ctx context.Context, getter interface {
 
 func (r *rulesetFileResource) set(ctx context.Context, setter interface {
 	Set(context.Context, any) diag.Diagnostics
-}, m *rulesetFileModel, diags *diag.Diagnostics) {
+}, m *rulesetFileModel, diags *diag.Diagnostics,
+) {
 	if r.relativeDir {
 		diags.Append(setter.Set(ctx, m)...)
 		return
@@ -341,7 +343,8 @@ func (r *configFileResource) Update(ctx context.Context, req resource.UpdateRequ
 
 func (r *configFileResource) write(ctx context.Context, get func(context.Context, any) diag.Diagnostics, state interface {
 	Set(context.Context, any) diag.Diagnostics
-}, diags *diag.Diagnostics) {
+}, diags *diag.Diagnostics,
+) {
 	if !r.gate(ctx, diags) {
 		return
 	}

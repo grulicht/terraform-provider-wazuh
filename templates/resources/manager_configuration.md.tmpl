@@ -1,0 +1,43 @@
+---
+page_title: "{{ .Name }} {{ .Type }} - {{ .RenderedProviderName }}"
+subcategory: ""
+description: |-
+{{ .Description | plainmarkdown | trimspace | prefixlines "  " }}
+---
+
+# {{ .Name }} ({{ .Type }})
+
+{{ .Description | trimspace }}
+
+> **Wazuh 4.x only.** Wazuh 5.0 removed this API; on a 5.0 server the resource fails with an explanation.
+
+## Example Usage
+
+```terraform
+resource "wazuh_manager_configuration" "this" {
+  configuration_xml = file("${path.module}/ossec.conf")
+}
+
+resource "wazuh_manager_restart" "apply" {
+  triggers = { config = sha1(wazuh_manager_configuration.this.configuration_xml) }
+}
+```
+
+{{ .SchemaMarkdown | trimspace }}
+
+## Import
+
+Import with `manager`:
+
+```shell
+terraform import wazuh_manager_configuration.example manager
+```
+
+Or with an `import` block (Terraform 1.5+):
+
+```terraform
+import {
+  to = wazuh_manager_configuration.example
+  id = "manager"
+}
+```

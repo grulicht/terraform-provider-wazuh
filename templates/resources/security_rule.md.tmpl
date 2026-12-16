@@ -1,0 +1,42 @@
+---
+page_title: "{{ .Name }} {{ .Type }} - {{ .RenderedProviderName }}"
+subcategory: ""
+description: |-
+{{ .Description | plainmarkdown | trimspace | prefixlines "  " }}
+---
+
+# {{ .Name }} ({{ .Type }})
+
+{{ .Description | trimspace }}
+
+The rule is compared as JSON: key order and whitespace are not a change.
+
+## Example Usage
+
+```terraform
+resource "wazuh_security_rule" "ldap_readers" {
+  name = "ldap-readers"
+  rule = jsonencode({
+    FIND = { "r'^auth[a-zA-Z]+$'" = ["readers"] }
+  })
+}
+```
+
+{{ .SchemaMarkdown | trimspace }}
+
+## Import
+
+Import with the numeric rule ID:
+
+```shell
+terraform import wazuh_security_rule.example 100
+```
+
+Or with an `import` block (Terraform 1.5+):
+
+```terraform
+import {
+  to = wazuh_security_rule.example
+  id = "100"
+}
+```

@@ -89,8 +89,10 @@ EOT
 			}
 			return nil
 		}},
-		resource.TestStep{Config: conf("json"), ResourceName: "wazuh_group_configuration.c", ImportState: true, ImportStateId: "web",
-			ImportStateVerify: true, ImportStateVerifyIgnore: []string{"configuration_xml"}},
+		resource.TestStep{
+			Config: conf("json"), ResourceName: "wazuh_group_configuration.c", ImportState: true, ImportStateId: "web",
+			ImportStateVerify: true, ImportStateVerifyIgnore: []string{"configuration_xml"},
+		},
 		// Changed outside Terraform: planned again.
 		resource.TestStep{
 			PreConfig: func() { f.mu.Lock(); f.groups["web"] = "<agent_config/>"; f.mu.Unlock() },
@@ -165,15 +167,21 @@ resource "wazuh_role_user" "ru" {
 			},
 		)},
 		resource.TestStep{Config: conf("operators", true, "wazuh_role.r1.id, wazuh_role.r2.id"), ConfigPlanChecks: emptyPlan()},
-		resource.TestStep{Config: conf("operators", true, "wazuh_role.r1.id, wazuh_role.r2.id"), ResourceName: "wazuh_user.u",
-			ImportState: true, ImportStateIdFunc: attrOf("wazuh_user.u", "id"), ImportStateVerify: true, ImportStateVerifyIgnore: []string{"password"}},
-		resource.TestStep{Config: conf("operators", true, "wazuh_role.r1.id, wazuh_role.r2.id"), ResourceName: "wazuh_role.r1",
-			ImportState: true, ImportStateIdFunc: attrOf("wazuh_role.r1", "id"), ImportStateVerify: true},
-		resource.TestStep{Config: conf("operators", true, "wazuh_role.r1.id, wazuh_role.r2.id"), ResourceName: "wazuh_role_user.ru",
+		resource.TestStep{
+			Config: conf("operators", true, "wazuh_role.r1.id, wazuh_role.r2.id"), ResourceName: "wazuh_user.u",
+			ImportState: true, ImportStateIdFunc: attrOf("wazuh_user.u", "id"), ImportStateVerify: true, ImportStateVerifyIgnore: []string{"password"},
+		},
+		resource.TestStep{
+			Config: conf("operators", true, "wazuh_role.r1.id, wazuh_role.r2.id"), ResourceName: "wazuh_role.r1",
+			ImportState: true, ImportStateIdFunc: attrOf("wazuh_role.r1", "id"), ImportStateVerify: true,
+		},
+		resource.TestStep{
+			Config: conf("operators", true, "wazuh_role.r1.id, wazuh_role.r2.id"), ResourceName: "wazuh_role_user.ru",
 			ImportState: true, ImportStateIdFunc: func(s *terraform.State) (string, error) {
 				rs := s.RootModule().Resources["wazuh_role_user.ru"].Primary
 				return rs.Attributes["user_id"] + ":" + rs.Attributes["role_ids.0"] + "," + rs.Attributes["role_ids.1"], nil
-			}, ImportStateVerify: true, ImportStateVerifyIgnore: []string{"message", "total_affected", "total_failed", "error_code", "timestamp"}},
+			}, ImportStateVerify: true, ImportStateVerifyIgnore: []string{"message", "total_affected", "total_failed", "error_code", "timestamp"},
+		},
 		// A role removed outside Terraform is assigned again.
 		resource.TestStep{
 			PreConfig: func() {
@@ -238,13 +246,17 @@ resource "wazuh_security_rule_role" "sr" {
 			return nil
 		}},
 		resource.TestStep{Config: conf("deny"), ConfigPlanChecks: emptyPlan()},
-		resource.TestStep{Config: conf("deny"), ResourceName: "wazuh_policy.p", ImportState: true,
-			ImportStateIdFunc: attrOf("wazuh_policy.p", "id"), ImportStateVerify: true},
-		resource.TestStep{Config: conf("deny"), ResourceName: "wazuh_policy_role.pr", ImportState: true,
+		resource.TestStep{
+			Config: conf("deny"), ResourceName: "wazuh_policy.p", ImportState: true,
+			ImportStateIdFunc: attrOf("wazuh_policy.p", "id"), ImportStateVerify: true,
+		},
+		resource.TestStep{
+			Config: conf("deny"), ResourceName: "wazuh_policy_role.pr", ImportState: true,
 			ImportStateIdFunc: func(s *terraform.State) (string, error) {
 				rs := s.RootModule().Resources["wazuh_policy_role.pr"].Primary
 				return rs.Attributes["role_id"] + ":" + rs.Attributes["policy_ids.0"], nil
-			}, ImportStateVerify: true, ImportStateVerifyIgnore: []string{"message", "total_affected", "total_failed", "error_code", "timestamp"}},
+			}, ImportStateVerify: true, ImportStateVerifyIgnore: []string{"message", "total_affected", "total_failed", "error_code", "timestamp"},
+		},
 		// A policy unlinked outside Terraform is linked again.
 		resource.TestStep{
 			PreConfig: func() {
@@ -295,8 +307,10 @@ resource "wazuh_agent_group" "ag" {
 	unitSteps(t,
 		resource.TestStep{Config: cfg, Check: resource.TestCheckResourceAttr("wazuh_agent_group.ag", "id", "001-db")},
 		resource.TestStep{Config: cfg, ConfigPlanChecks: emptyPlan()},
-		resource.TestStep{Config: cfg, ResourceName: "wazuh_agent_group.ag", ImportState: true, ImportStateId: "001:db", ImportStateVerify: true,
-			ImportStateVerifyIgnore: []string{"message", "total_affected", "total_failed", "error_code", "timestamp"}},
+		resource.TestStep{
+			Config: cfg, ResourceName: "wazuh_agent_group.ag", ImportState: true, ImportStateId: "001:db", ImportStateVerify: true,
+			ImportStateVerifyIgnore: []string{"message", "total_affected", "total_failed", "error_code", "timestamp"},
+		},
 		resource.TestStep{
 			PreConfig: func() { f.mu.Lock(); f.agents["001"].Groups = []string{"default"}; f.mu.Unlock() },
 			Config:    cfg, PlanOnly: true, ExpectNonEmptyPlan: true,

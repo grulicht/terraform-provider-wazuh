@@ -1,0 +1,44 @@
+---
+page_title: "{{ .Name }} {{ .Type }} - {{ .RenderedProviderName }}"
+subcategory: ""
+description: |-
+{{ .Description | plainmarkdown | trimspace | prefixlines "  " }}
+---
+
+# {{ .Name }} ({{ .Type }})
+
+{{ .Description | trimspace }}
+
+The policy is compared as JSON: key order and whitespace are not a change.
+
+## Example Usage
+
+```terraform
+resource "wazuh_policy" "read_agents" {
+  name = "read-agents"
+  policy = jsonencode({
+    actions   = ["agent:read"]
+    resources = ["agent:id:*"]
+    effect    = "allow"
+  })
+}
+```
+
+{{ .SchemaMarkdown | trimspace }}
+
+## Import
+
+Import with the numeric policy ID:
+
+```shell
+terraform import wazuh_policy.example 100
+```
+
+Or with an `import` block (Terraform 1.5+):
+
+```terraform
+import {
+  to = wazuh_policy.example
+  id = "100"
+}
+```

@@ -1,0 +1,22 @@
+---
+page_title: "{{ .Name }} {{ .Type }} - {{ .RenderedProviderName }}"
+subcategory: ""
+description: |-
+{{ .Description | plainmarkdown | trimspace | prefixlines "  " }}
+---
+
+# {{ .Name }} ({{ .Type }})
+
+{{ .Description | trimspace }}
+
+## Example Usage
+
+```terraform
+data "wazuh_api_info" "this" {}
+
+locals {
+  wazuh5 = data.wazuh_api_info.this.major_version >= 5
+}
+```
+
+{{ .SchemaMarkdown | trimspace }}

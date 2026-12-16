@@ -1,0 +1,41 @@
+---
+page_title: "{{ .Name }} {{ .Type }} - {{ .RenderedProviderName }}"
+subcategory: ""
+description: |-
+{{ .Description | plainmarkdown | trimspace | prefixlines "  " }}
+---
+
+# {{ .Name }} ({{ .Type }})
+
+{{ .Description | trimspace }}
+
+The API never returns the password, so a change made outside Terraform is not detected.
+
+## Example Usage
+
+```terraform
+resource "wazuh_user" "automation" {
+  username     = "automation"
+  password     = var.automation_password
+  allow_run_as = false
+}
+```
+
+{{ .SchemaMarkdown | trimspace }}
+
+## Import
+
+Import with the numeric user ID:
+
+```shell
+terraform import wazuh_user.example 100
+```
+
+Or with an `import` block (Terraform 1.5+):
+
+```terraform
+import {
+  to = wazuh_user.example
+  id = "100"
+}
+```

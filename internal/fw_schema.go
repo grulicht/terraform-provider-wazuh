@@ -7,7 +7,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/listplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
@@ -99,14 +98,6 @@ func (m compatDefault) PlanModifyBool(_ context.Context, req planmodifier.BoolRe
 	if v, ok := m.plan(req.ConfigValue, req.StateValue, req.State.Raw.IsNull()); ok {
 		resp.PlanValue = v.(types.Bool)
 	}
-}
-
-func optionalInt64(description string, replace bool) schema.Int64Attribute {
-	a := schema.Int64Attribute{Optional: true, Description: description}
-	if replace {
-		a.PlanModifiers = []planmodifier.Int64{int64planmodifier.RequiresReplace()}
-	}
-	return a
 }
 
 func stringListAttribute(description string, required, replace bool) schema.ListAttribute {

@@ -1,0 +1,22 @@
+---
+page_title: "{{ .Name }} {{ .Type }} - {{ .RenderedProviderName }}"
+subcategory: ""
+description: |-
+{{ .Description | plainmarkdown | trimspace | prefixlines "  " }}
+---
+
+# {{ .Name }} ({{ .Type }})
+
+{{ .Description | trimspace }}
+
+> **Wazuh 4.x only.** Wazuh 5.0 manages the ruleset in the Wazuh indexer.
+
+## Example Usage
+
+```terraform
+data "wazuh_decoders" "local" {
+  relative_dirname = "etc/decoders"
+}
+```
+
+{{ .SchemaMarkdown | trimspace }}

@@ -78,12 +78,6 @@ variable "wazuh_policy_effect" {
   default     = "allow"
 }
 
-variable "wazuh_skip_ssl_verify" {
-  type        = bool
-  description = "Whether to skip SSL certificate verification when connecting to the Wazuh API."
-  default     = true
-}
-
 variable "wazuh_security_rule_name" {
   type        = string
   description = "Name of the Wazuh security rule to be created."

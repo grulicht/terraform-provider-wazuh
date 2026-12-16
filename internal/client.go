@@ -48,7 +48,7 @@ type providerConfig struct {
 // wrong credentials fail at provider configuration.
 func newAPIClient(ctx context.Context, cfg providerConfig) (*APIClient, error) {
 	tlsConfig := &tls.Config{
-		InsecureSkipVerify: cfg.SkipSSLVerify, //nolint:gosec // opt-in for self-signed certificates
+		InsecureSkipVerify: cfg.SkipSSLVerify,
 		MinVersion:         tls.VersionTLS12,
 	}
 	if cfg.CACertFile != "" {

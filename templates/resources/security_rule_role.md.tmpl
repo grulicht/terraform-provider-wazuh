@@ -1,0 +1,38 @@
+---
+page_title: "{{ .Name }} {{ .Type }} - {{ .RenderedProviderName }}"
+subcategory: ""
+description: |-
+{{ .Description | plainmarkdown | trimspace | prefixlines "  " }}
+---
+
+# {{ .Name }} ({{ .Type }})
+
+{{ .Description | trimspace }}
+
+## Example Usage
+
+```terraform
+resource "wazuh_security_rule_role" "readers" {
+  role_id  = wazuh_role.readers.id
+  rule_ids = [tonumber(wazuh_security_rule.ldap_readers.id)]
+}
+```
+
+{{ .SchemaMarkdown | trimspace }}
+
+## Import
+
+Import with `<role_id>:<rule_id>,<rule_id>`:
+
+```shell
+terraform import wazuh_security_rule_role.example 100:100
+```
+
+Or with an `import` block (Terraform 1.5+):
+
+```terraform
+import {
+  to = wazuh_security_rule_role.example
+  id = "100:100"
+}
+```

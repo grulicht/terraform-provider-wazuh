@@ -293,11 +293,12 @@ func envelopeError(data []byte) error {
 	if len(trimmed) == 0 || trimmed[0] != '{' {
 		return nil
 	}
+	// A body that is not an envelope is the content itself.
 	var env wazuhResponse[json.RawMessage]
-	if json.Unmarshal(trimmed, &env) != nil {
-		return nil
+	if json.Unmarshal(trimmed, &env) == nil {
+		return env.failure()
 	}
-	return env.failure()
+	return nil
 }
 
 // joinIDs is the comma separated list Wazuh takes in agents_list, role_ids,

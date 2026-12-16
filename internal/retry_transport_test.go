@@ -39,7 +39,11 @@ func TestRetry_ConnectionReset(t *testing.T) {
 
 	calls.Store(0)
 	req, _ = http.NewRequestWithContext(context.Background(), http.MethodPost, srv.URL, http.NoBody)
-	if _, err := rt.RoundTrip(req); err == nil || calls.Load() != 1 {
+	resp, err = rt.RoundTrip(req)
+	if err == nil {
+		_ = resp.Body.Close()
+	}
+	if err == nil || calls.Load() != 1 {
 		t.Fatalf("POST after a reset: err=%v calls=%d, want an error after one call", err, calls.Load())
 	}
 }

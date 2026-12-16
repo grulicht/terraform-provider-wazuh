@@ -1,0 +1,40 @@
+---
+page_title: "{{ .Name }} {{ .Type }} - {{ .RenderedProviderName }}"
+subcategory: ""
+description: |-
+{{ .Description | plainmarkdown | trimspace | prefixlines "  " }}
+---
+
+# {{ .Name }} ({{ .Type }})
+
+{{ .Description | trimspace }}
+
+> **Wazuh 4.x only.** Wazuh 5.0 removed this API; on a 5.0 server the resource fails with an explanation.
+
+## Example Usage
+
+```terraform
+resource "wazuh_cdb_list" "blocked_ips" {
+  filename = "blocked-ips"
+  content  = join("\n", [for ip in var.blocked_ips : "${ip}:blocked"])
+}
+```
+
+{{ .SchemaMarkdown | trimspace }}
+
+## Import
+
+Import with the list name:
+
+```shell
+terraform import wazuh_cdb_list.example blocked-ips
+```
+
+Or with an `import` block (Terraform 1.5+):
+
+```terraform
+import {
+  to = wazuh_cdb_list.example
+  id = "blocked-ips"
+}
+```

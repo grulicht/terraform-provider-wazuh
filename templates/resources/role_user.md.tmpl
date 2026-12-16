@@ -1,0 +1,44 @@
+---
+page_title: "{{ .Name }} {{ .Type }} - {{ .RenderedProviderName }}"
+subcategory: ""
+description: |-
+{{ .Description | plainmarkdown | trimspace | prefixlines "  " }}
+---
+
+# {{ .Name }} ({{ .Type }})
+
+{{ .Description | trimspace }}
+
+Roles are added and removed in place; roles the user has besides `role_ids` are left alone.
+
+## Example Usage
+
+```terraform
+data "wazuh_role" "administrator" {
+  name = "administrator"
+}
+
+resource "wazuh_role_user" "automation" {
+  user_id  = wazuh_user.automation.id
+  role_ids = [wazuh_role.readers.id, data.wazuh_role.administrator.id]
+}
+```
+
+{{ .SchemaMarkdown | trimspace }}
+
+## Import
+
+Import with `<user_id>:<role_id>,<role_id>`:
+
+```shell
+terraform import wazuh_role_user.example 100:1,100
+```
+
+Or with an `import` block (Terraform 1.5+):
+
+```terraform
+import {
+  to = wazuh_role_user.example
+  id = "100:1,100"
+}
+```

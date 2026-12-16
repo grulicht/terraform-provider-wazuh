@@ -1,0 +1,54 @@
+name: Acceptance tests
+
+# The acceptance tests against a real Wazuh manager (docker/acc): the
+# supported Wazuh versions on pull requests, and weekly to catch a new patch
+# release that changed the API.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "0 6 * * 1" # Mondays at 06:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  acceptance:
+    name: Wazuh ${{ matrix.wazuh }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        wazuh: ["4.14.11", "5.0.0"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: go.sum
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_wrapper: false
+
+      - name: Start the Wazuh manager
+        run: make acc-up WAZUH_VERSION=${{ matrix.wazuh }}
+
+      - name: Run the acceptance tests
+        run: make testacc WAZUH_VERSION=${{ matrix.wazuh }}
+
+      - name: Manager logs
+        if: failure()
+        run: docker compose -p wazuh-acc -f docker/acc/docker-compose.$(echo ${{ matrix.wazuh }} | cut -d. -f1).yml logs --tail 200
+
+      - name: Stop the Wazuh manager
+        if: always()
+        run: make acc-down WAZUH_VERSION=${{ matrix.wazuh }}
