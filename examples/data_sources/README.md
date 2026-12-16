@@ -13,7 +13,7 @@
 | ---- | ---- |
 | [wazuh_agents.active](https://registry.terraform.io/providers/grulicht/wazuh/latest/docs/data-sources/agents) | data source |
 | [wazuh_api_info.this](https://registry.terraform.io/providers/grulicht/wazuh/latest/docs/data-sources/api_info) | data source |
-| [wazuh_cluster_nodes.all](https://registry.terraform.io/providers/grulicht/wazuh/latest/docs/data-sources/cluster_nodes) | data source |
+| [wazuh_cluster_status.this](https://registry.terraform.io/providers/grulicht/wazuh/latest/docs/data-sources/cluster_status) | data source |
 | [wazuh_config_validation.this](https://registry.terraform.io/providers/grulicht/wazuh/latest/docs/data-sources/config_validation) | data source |
 | [wazuh_groups.all](https://registry.terraform.io/providers/grulicht/wazuh/latest/docs/data-sources/groups) | data source |
 | [wazuh_role.administrator](https://registry.terraform.io/providers/grulicht/wazuh/latest/docs/data-sources/role) | data source |

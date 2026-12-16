@@ -3,7 +3,7 @@ data "wazuh_agents" "active" { status = "active" }
 data "wazuh_groups" "all" {}
 data "wazuh_roles" "all" {}
 data "wazuh_role" "administrator" { name = "administrator" }
-data "wazuh_cluster_nodes" "all" {}
+data "wazuh_cluster_status" "this" {}
 data "wazuh_config_validation" "this" {}
 
 output "wazuh_version" {
