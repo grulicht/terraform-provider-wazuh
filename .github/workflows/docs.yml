@@ -32,6 +32,7 @@ jobs:
           args: >-
             --no-progress
             --exclude 'img\.shields\.io'
+            --exclude 'camo\.githubusercontent\.com'
             --exclude 'localhost'
             './**/*.md'
           fail: true
