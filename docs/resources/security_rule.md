@@ -51,3 +51,17 @@ import {
   id = "100"
 }
 ```
+
+### Import by identity
+
+Terraform 1.12 and later can import by resource identity, the same ID as `id`; `terraform query` with the
+[`wazuh_security_rule` list resource](../list-resources/security_rule.md) finds the objects and can generate the `import` blocks.
+
+```terraform
+import {
+  to       = wazuh_security_rule.example
+  identity = {
+    id = "<id>"
+  }
+}
+```

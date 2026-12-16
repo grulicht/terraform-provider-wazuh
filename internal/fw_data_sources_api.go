@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"regexp"
 	"sort"
 	"strings"
 
@@ -132,11 +133,15 @@ func (d *jsonDataSource) Read(ctx context.Context, req datasource.ReadRequest, r
 	}
 }
 
+// unpaged matches the list endpoints that take no offset and limit (Wazuh
+// refuses them with 400 "Extra query parameter(s) limit,offset not in spec").
+var unpaged = regexp.MustCompile(`(/syscollector/[^/]+/(os|hardware)|/last_scan|/logs/summary|/mitre/metadata)$`)
+
 // readJSON reads an endpoint and returns its items (or data object) as
 // normalized JSON and their number. A paged endpoint is read page by page,
 // unless the query sets its own limit.
 func readJSON(ctx context.Context, c *APIClient, p string, q url.Values, paged bool) (string, int64, error) {
-	if paged {
+	if paged && !unpaged.MatchString(p) {
 		if q.Get("limit") == "" {
 			items, err := listAll[json.RawMessage](ctx, c, p, q)
 			if err != nil {

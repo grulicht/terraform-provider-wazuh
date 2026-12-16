@@ -9,6 +9,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/action"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/ephemeral"
+	"github.com/hashicorp/terraform-plugin-framework/list"
 	"github.com/hashicorp/terraform-plugin-framework/provider"
 	"github.com/hashicorp/terraform-plugin-framework/provider/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -26,6 +27,7 @@ var (
 	_ provider.Provider                       = (*frameworkProvider)(nil)
 	_ provider.ProviderWithActions            = (*frameworkProvider)(nil)
 	_ provider.ProviderWithEphemeralResources = (*frameworkProvider)(nil)
+	_ provider.ProviderWithListResources      = (*frameworkProvider)(nil)
 )
 
 // NewFrameworkProvider returns the provider.
@@ -159,6 +161,7 @@ func (p *frameworkProvider) Configure(ctx context.Context, req provider.Configur
 	resp.DataSourceData = client
 	resp.ActionData = client
 	resp.EphemeralResourceData = client
+	resp.ListResourceData = client
 }
 
 func stringOrEnv(v types.String, env string) string {
@@ -178,6 +181,10 @@ func (p *frameworkProvider) DataSources(_ context.Context) []func() datasource.D
 
 func (p *frameworkProvider) Actions(_ context.Context) []func() action.Action {
 	return frameworkActionsFromResources()
+}
+
+func (p *frameworkProvider) ListResources(_ context.Context) []func() list.ListResource {
+	return frameworkListResources
 }
 
 func (p *frameworkProvider) EphemeralResources(_ context.Context) []func() ephemeral.EphemeralResource {

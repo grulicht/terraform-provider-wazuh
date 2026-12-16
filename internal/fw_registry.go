@@ -10,9 +10,9 @@ import (
 
 var frameworkResources = []func() resource.Resource{
 	// Agents and groups
-	newAgentResource,
+	withIdentity(newAgentResource),
 	newAgentGroupResource,
-	newGroupResource,
+	withIdentity(newGroupResource),
 	newGroupConfigurationResource,
 	newAgentRestartResource,
 	newAgentRestartGroupResource,
@@ -22,10 +22,10 @@ var frameworkResources = []func() resource.Resource{
 	newAgentUpgradeCustomResource,
 
 	// RBAC
-	newUserResource,
-	newRoleResource,
-	newPolicyResource,
-	newSecurityRuleResource,
+	withIdentity(newUserResource),
+	withIdentity(newRoleResource),
+	withIdentity(newPolicyResource),
+	withIdentity(newSecurityRuleResource),
 	newRoleUserResource,
 	newPolicyRoleResource,
 	newSecurityRuleRoleResource,

@@ -4,11 +4,13 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"os"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
+	"github.com/hashicorp/terraform-plugin-testing/tfversion"
 )
 
 // Acceptance tests against a real Wazuh server: TF_ACC=1 and WAZUH_ENDPOINT,
@@ -303,4 +305,132 @@ data "wazuh_enrollment_tokens" "t" { depends_on = [wazuh_enrollment_token.t] }`,
 			ImportStateVerifyIgnore: []string{"token", "ttl", "pin_hex"},
 		},
 	)
+}
+
+// TestAccCluster runs against a Wazuh 4.x cluster (WAZUH_ACC_CLUSTER=1, make
+// acc-up WAZUH_CLUSTER=1): it uploads the worker's own configuration again,
+// restarts the worker and waits for it, reloads analysisd and reads the
+// cluster data sources.
+func TestAccCluster(t *testing.T) {
+	accPreCheck(t)
+	if os.Getenv("WAZUH_ACC_CLUSTER") != "1" {
+		t.Skip("WAZUH_ACC_CLUSTER=1 runs the tests of a Wazuh cluster")
+	}
+	accRequireWazuh4(t)
+	conf, err := doRequest(context.Background(), accClient(t), http.MethodGet, "/cluster/worker01/configuration", values("raw", "true"), "", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	if err := os.WriteFile(dir+"/worker01.conf", conf, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	cfg := accProvider + fmt.Sprintf(`
+data "wazuh_cluster_nodes" "all" {}
+data "wazuh_cluster_status" "this" {}
+data "wazuh_manager_status" "worker" { node_id = "worker01" }
+data "wazuh_manager_info" "worker" { node_id = "worker01" }
+data "wazuh_manager_daemon_stats" "worker" { node_id = "worker01" }
+data "wazuh_cluster_ruleset_sync" "this" {}
+
+resource "wazuh_node_configuration" "worker" {
+  node_id           = "worker01"
+  configuration_xml = file(%q)
+}
+
+resource "wazuh_node_restart" "worker" {
+  nodes_list = ["worker01"]
+  triggers   = { config = sha1(wazuh_node_configuration.worker.configuration_xml) }
+}
+
+resource "wazuh_node_analysisd_reload" "all" {
+  depends_on = [wazuh_node_restart.worker]
+}
+`, dir+"/worker01.conf")
+	accSteps(t,
+		resource.TestStep{Config: cfg, Check: resource.ComposeAggregateTestCheckFunc(
+			resource.TestCheckResourceAttr("data.wazuh_cluster_nodes.all", "names.#", "2"),
+			resource.TestCheckResourceAttr("data.wazuh_cluster_status.this", "running", "true"),
+			resource.TestCheckResourceAttr("data.wazuh_cluster_status.this", "local_node_type", "master"),
+			resource.TestCheckResourceAttr("data.wazuh_manager_status.worker", "all_running", "true"),
+			resource.TestCheckResourceAttr("data.wazuh_manager_info.worker", "type", "server"),
+			resource.TestCheckResourceAttr("wazuh_node_restart.worker", "total_affected", "1"),
+		)},
+		resource.TestStep{Config: cfg, ConfigPlanChecks: emptyPlan()},
+		resource.TestStep{
+			Config: cfg, ResourceName: "wazuh_node_configuration.worker", ImportState: true, ImportStateId: "worker01",
+			ImportStateVerify: true, ImportStateVerifyIgnore: []string{"configuration_xml"},
+		},
+	)
+}
+
+// TestAccModern: an ephemeral token feeding a write-only password, an action
+// restarting the manager and waiting for it, and JSON data sources.
+func TestAccModern(t *testing.T) {
+	accPreCheck(t)
+	wazuh5 := accMajor(t) >= 5
+	restart := `action "wazuh_manager_restart" "apply" {
+  config {}
+}`
+	if wazuh5 {
+		restart = `action "wazuh_cluster_reload" "apply" {
+  config {}
+}`
+	}
+	actionName := "wazuh_manager_restart"
+	if wazuh5 {
+		actionName = "wazuh_cluster_reload"
+	}
+	cfg := accProvider + restart + fmt.Sprintf(`
+ephemeral "wazuh_api_token" "this" {}
+
+resource "wazuh_user" "u" {
+  username            = %q
+  password_wo         = "Tf-Acc-Wo-Passw0rd!2026"
+  password_wo_version = 1
+}
+
+resource "terraform_data" "trigger" {
+  input = "restart"
+  lifecycle {
+    action_trigger {
+      events  = [after_create]
+      actions = [action.%s.apply]
+    }
+  }
+}
+
+data "wazuh_mitre" "techniques" {
+  type  = "tactics"
+  query = { limit = "5" }
+}
+data "wazuh_agents_summary" "this" {
+  depends_on = [terraform_data.trigger]
+}
+data "wazuh_current_user" "me" {}
+data "wazuh_manager_status" "after" {
+  depends_on = [terraform_data.trigger]
+}
+`, accName("tfaccwo"), actionName)
+	checks := []resource.TestCheckFunc{
+		resource.TestCheckNoResourceAttr("wazuh_user.u", "password"),
+		resource.TestCheckResourceAttr("data.wazuh_mitre.techniques", "total", "5"),
+		resource.TestCheckResourceAttrSet("data.wazuh_agents_summary.this", "total"),
+		resource.TestCheckResourceAttrSet("data.wazuh_current_user.me", "username"),
+		resource.TestCheckResourceAttr("data.wazuh_manager_status.after", "all_running", "true"),
+	}
+	if !wazuh5 {
+		cfg += `data "wazuh_syscollector" "manager_os" {
+  agent_id = "000"
+  type     = "os"
+}
+`
+		checks = append(checks, resource.TestCheckResourceAttr("data.wazuh_syscollector.manager_os", "total", "1"))
+	}
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { accPreCheck(t) },
+		TerraformVersionChecks:   []tfversion.TerraformVersionCheck{tfversion.SkipBelow(tfversion.Version1_14_0)},
+		ProtoV5ProviderFactories: testProtoV5Factories,
+		Steps:                    []resource.TestStep{{Config: cfg, Check: resource.ComposeAggregateTestCheckFunc(checks...)}},
+	})
 }

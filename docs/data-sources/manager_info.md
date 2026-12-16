@@ -32,5 +32,5 @@ output "wazuh_version" {
 - `id` (String) Node name, or "manager".
 - `path` (String) Installation directory.
 - `result` (String) Whole answer as JSON.
-- `type` (String) Installation type (server) or node type (master, worker).
+- `type` (String) Installation type (server).
 - `version` (String) Wazuh version (e.g. "v4.14.11").

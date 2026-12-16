@@ -159,7 +159,6 @@ data "wazuh_agents" "no_group" {
 }
 `
 			checks := []resource.TestCheckFunc{
-				resource.TestCheckResourceAttr("data.wazuh_manager_status.m", "daemons.wazuh-analysisd", "running"),
 				resource.TestCheckResourceAttr("data.wazuh_manager_status.m", "all_running", "true"),
 				resource.TestCheckResourceAttr("data.wazuh_cluster_status.c", "local_node", "node01"),
 				resource.TestCheckResourceAttr("data.wazuh_cluster_status.c", "name", "wazuh"),
@@ -172,9 +171,16 @@ data "wazuh_agents" "no_group" {
 				resource.TestCheckResourceAttr("data.wazuh_agents.no_group", "ids.0", "001"),
 				resource.TestCheckResourceAttr("data.wazuh_manager_info.n", "type", "master"),
 			}
+			if version == "5.0.0" {
+				checks = append(checks,
+					resource.TestCheckResourceAttr("data.wazuh_manager_status.m", "daemons.wazuh-manager-analysisd", "running (not ready)"),
+					resource.TestCheckResourceAttr("data.wazuh_manager_status.m", "ready", "false"),
+				)
+			}
 			if version == "4.14.11" {
 				cfg += "data \"wazuh_manager_version_check\" \"v\" {}\n"
 				checks = append(checks,
+					resource.TestCheckResourceAttr("data.wazuh_manager_status.m", "daemons.wazuh-analysisd", "running"),
 					resource.TestCheckResourceAttr("data.wazuh_manager_info.m", "version", "v4.14.11"),
 					resource.TestCheckResourceAttr("data.wazuh_manager_version_check.v", "latest_patch", "v4.14.11"),
 					resource.TestCheckResourceAttr("data.wazuh_manager_version_check.v", "update_available", "true"),

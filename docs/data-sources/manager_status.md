@@ -34,4 +34,5 @@ check "manager" {
 - `all_running` (Boolean) Whether no daemon is starting, restarting or failed (stopped daemons are disabled ones).
 - `daemons` (Map of String) Status of each daemon (running, stopped, ...).
 - `id` (String) Node name, or "manager".
+- `ready` (Boolean) Wazuh 5.0: whether the node reports itself ready (every daemon has loaded its content, e.g. the vulnerability feed). Null on 4.x.
 - `running` (List of String) Daemons that run.

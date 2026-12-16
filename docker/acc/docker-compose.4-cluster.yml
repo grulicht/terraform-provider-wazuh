@@ -1,0 +1,31 @@
+# Wazuh 4.x cluster (master and worker, no indexer, no dashboard) for the
+# acceptance tests of the cluster resources: make acc-up WAZUH_VERSION=4.14.11
+# WAZUH_CLUSTER=1. The configurations are the ones of wazuh-docker's
+# multi-node deployment.
+services:
+  wazuh.master:
+    image: wazuh/wazuh-manager:${WAZUH_VERSION:-4.14.11}
+    hostname: wazuh.master
+    ports:
+      - "55000:55000"
+    environment:
+      - INDEXER_URL=https://wazuh.indexer:9200
+      - INDEXER_USERNAME=admin
+      - INDEXER_PASSWORD=SecretPassword
+      - FILEBEAT_SSL_VERIFICATION_MODE=none
+      - API_USERNAME=wazuh-wui
+      - API_PASSWORD=MyS3cr37P450r.*-
+    volumes:
+      - ./api.yaml:/var/ossec/api/configuration/api.yaml
+      - ./cluster-wazuh_manager.conf:/wazuh-config-mount/etc/ossec.conf
+
+  wazuh.worker:
+    image: wazuh/wazuh-manager:${WAZUH_VERSION:-4.14.11}
+    hostname: wazuh.worker
+    environment:
+      - INDEXER_URL=https://wazuh.indexer:9200
+      - INDEXER_USERNAME=admin
+      - INDEXER_PASSWORD=SecretPassword
+      - FILEBEAT_SSL_VERIFICATION_MODE=none
+    volumes:
+      - ./cluster-wazuh_worker.conf:/wazuh-config-mount/etc/ossec.conf

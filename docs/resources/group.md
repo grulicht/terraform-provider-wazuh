@@ -44,3 +44,17 @@ import {
   id = "web"
 }
 ```
+
+### Import by identity
+
+Terraform 1.12 and later can import by resource identity, the same ID as `id`; `terraform query` with the
+[`wazuh_group` list resource](../list-resources/group.md) finds the objects and can generate the `import` blocks.
+
+```terraform
+import {
+  to       = wazuh_group.example
+  identity = {
+    id = "<id>"
+  }
+}
+```

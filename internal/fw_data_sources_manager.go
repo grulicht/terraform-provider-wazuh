@@ -37,7 +37,7 @@ func newManagerInfoDataSource() datasource.DataSource {
 			"id":               dsComputed("Node name, or \"manager\"."),
 			"node_id":          dsOptional(nodeParam.description),
 			"version":          dsComputed("Wazuh version (e.g. \"v4.14.11\")."),
-			"type":             dsComputed("Installation type (server) or node type (master, worker)."),
+			"type":             dsComputed("Installation type (server)."),
 			"path":             dsComputed("Installation directory."),
 			"compilation_date": dsComputed("Build date of the manager."),
 			"result":           dsComputed("Whole answer as JSON."),
@@ -81,6 +81,7 @@ type managerStatusModel struct {
 	NodeID     types.String `tfsdk:"node_id"`
 	Daemons    types.Map    `tfsdk:"daemons"`
 	AllRunning types.Bool   `tfsdk:"all_running"`
+	Ready      types.Bool   `tfsdk:"ready"`
 	Running    types.List   `tfsdk:"running"`
 }
 
@@ -95,9 +96,10 @@ func newManagerStatusDataSource() datasource.DataSource {
 			"daemons":     schema.MapAttribute{Computed: true, ElementType: types.StringType, Description: "Status of each daemon (running, stopped, ...)."},
 			"running":     dsStrings("Daemons that run."),
 			"all_running": schema.BoolAttribute{Computed: true, Description: "Whether no daemon is starting, restarting or failed (stopped daemons are disabled ones)."},
+			"ready":       schema.BoolAttribute{Computed: true, Description: "Wazuh 5.0: whether the node reports itself ready (every daemon has loaded its content, e.g. the vulnerability feed). Null on 4.x."},
 		},
 		read: func(ctx context.Context, c *APIClient, m *managerStatusModel, diags *diag.Diagnostics) {
-			status, err := daemonStatus(ctx, c, m.NodeID.ValueString())
+			status, ready, err := daemonStatusReady(ctx, c, m.NodeID.ValueString())
 			if err != nil {
 				diags.AddError("Unable to read the manager status", err.Error())
 				return
@@ -108,7 +110,7 @@ func newManagerStatusDataSource() datasource.DataSource {
 			for d, s := range status {
 				elems[d] = types.StringValue(s)
 				switch s {
-				case "running":
+				case "running", "running (not ready)":
 					running = append(running, d)
 				case "stopped":
 				default:
@@ -119,6 +121,10 @@ func newManagerStatusDataSource() datasource.DataSource {
 			m.Daemons = types.MapValueMust(types.StringType, elems)
 			m.Running = stringListValue(running)
 			m.AllRunning = types.BoolValue(all && len(running) > 0)
+			m.Ready = types.BoolNull()
+			if ready != nil {
+				m.Ready = types.BoolValue(*ready)
+			}
 			m.ID = types.StringValue("manager")
 			if m.NodeID.ValueString() != "" {
 				m.ID = m.NodeID
@@ -128,22 +134,58 @@ func newManagerStatusDataSource() datasource.DataSource {
 }
 
 // daemonStatus reads the status of every daemon of the manager or a node.
+//
+// Wazuh 4.x answers "daemon": "running" | "stopped" | ...; Wazuh 5.0 answers
+// "daemon": {"running": bool, "ready": bool, ...} plus a "ready" flag of the
+// node, which is reported separately (ready is false while, for example, the
+// vulnerability feed updates, so it is no condition for a restart to be done).
 func daemonStatus(ctx context.Context, c *APIClient, node string) (map[string]string, error) {
+	status, _, err := daemonStatusReady(ctx, c, node)
+	return status, err
+}
+
+func daemonStatusReady(ctx context.Context, c *APIClient, node string) (map[string]string, *bool, error) {
 	p, err := managerPath(ctx, c, node, "status")
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	out, err := doWazuhStrict[map[string]string](ctx, c, http.MethodGet, p, nil, nil)
+	out, err := doWazuhStrict[map[string]json.RawMessage](ctx, c, http.MethodGet, p, nil, nil)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	status := map[string]string{}
+	var ready *bool
 	for _, item := range out.Data.AffectedItems {
-		for d, s := range item {
-			status[d] = s
+		for d, raw := range item {
+			var s string
+			if json.Unmarshal(raw, &s) == nil {
+				status[d] = s
+				continue
+			}
+			var flag bool
+			if json.Unmarshal(raw, &flag) == nil {
+				if d == "ready" {
+					ready = &flag
+				}
+				continue
+			}
+			var daemon struct {
+				Running *bool `json:"running"`
+				Ready   *bool `json:"ready"`
+			}
+			if json.Unmarshal(raw, &daemon) == nil && daemon.Running != nil {
+				switch {
+				case !*daemon.Running:
+					status[d] = "stopped"
+				case daemon.Ready != nil && !*daemon.Ready:
+					status[d] = "running (not ready)"
+				default:
+					status[d] = "running"
+				}
+			}
 		}
 	}
-	return status, nil
+	return status, ready, nil
 }
 
 // --- data.wazuh_cluster_status -----------------------------------------------

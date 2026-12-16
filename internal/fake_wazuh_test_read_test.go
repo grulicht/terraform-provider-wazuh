@@ -3,6 +3,7 @@ package internal
 import (
 	"net/http"
 	"regexp"
+	"strings"
 )
 
 // The read-only endpoints of fakeWazuh (statistics, logs, inventories, MITRE,
@@ -19,7 +20,20 @@ func init() {
 	fakeOn("GET", "/cluster/([^/]+)/info", func(_ *fakeWazuh, w http.ResponseWriter, _ *http.Request, p []string) {
 		ok(w, map[string]any{"version": "v5.0.0", "type": "master", "path": "/var/wazuh-manager", "node": p[1]})
 	})
-	status := func(_ *fakeWazuh, w http.ResponseWriter, _ *http.Request, _ []string) {
+	status := func(f *fakeWazuh, w http.ResponseWriter, _ *http.Request, _ []string) {
+		f.m.mu.Lock()
+		v5 := strings.HasPrefix(f.m.version, "5")
+		f.m.mu.Unlock()
+		if v5 {
+			// Wazuh 5.0: an object per daemon and the node's ready flag.
+			ok(w, map[string]any{
+				"wazuh-manager-analysisd": map[string]any{"running": true, "ready": false},
+				"wazuh-manager-remoted":   map[string]any{"running": true, "ready": true},
+				"wazuh-manager-apid":      map[string]any{"running": true, "ready": true},
+				"ready":                   false,
+			})
+			return
+		}
 		ok(w, map[string]any{"wazuh-analysisd": "running", "wazuh-remoted": "running", "wazuh-maild": "stopped"})
 	}
 	fakeOn("GET", "/manager/status", status)
@@ -86,6 +100,10 @@ func init() {
 	fakeOn("GET", "/.*", func(_ *fakeWazuh, w http.ResponseWriter, r *http.Request, _ []string) {
 		if !readOnly.MatchString(r.URL.Path) {
 			http.Error(w, "fakeWazuh: no route for "+r.URL.Path, http.StatusNotFound)
+			return
+		}
+		if unpaged.MatchString(r.URL.Path) && r.URL.Query().Has("offset") {
+			RespondJSON(400, map[string]any{"title": "Bad Request", "detail": "Extra query parameter(s) limit,offset not in spec"})(w, r)
 			return
 		}
 		ok(w, map[string]any{"path": r.URL.Path, "query": r.URL.RawQuery})

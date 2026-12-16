@@ -219,7 +219,10 @@ test-coverage:
 # dashboard): make acc-up WAZUH_VERSION=5.0.0 && make testacc && make acc-down
 WAZUH_VERSION ?= 4.14.11
 WAZUH_MAJOR = $(firstword $(subst ., ,$(WAZUH_VERSION)))
-ACC_COMPOSE = docker compose -p wazuh-acc -f docker/acc/docker-compose.$(WAZUH_MAJOR).yml
+# WAZUH_CLUSTER=1 starts a 4.x cluster (master and worker) instead.
+WAZUH_CLUSTER ?=
+ACC_COMPOSE_FILE = docker/acc/docker-compose.$(WAZUH_MAJOR)$(if $(WAZUH_CLUSTER),-cluster).yml
+ACC_COMPOSE = docker compose -p wazuh-acc -f $(ACC_COMPOSE_FILE)
 ACC_USER = $(if $(filter 4,$(WAZUH_MAJOR)),wazuh-wui,wazuh)
 ACC_PASSWORD = $(if $(filter 4,$(WAZUH_MAJOR)),MyS3cr37P450r.*-,Acc-Api-Passw0rd.)
 
@@ -239,7 +242,7 @@ acc-down:
 
 .PHONY: testacc
 testacc:
-	TF_ACC=1 WAZUH_ENDPOINT=$${WAZUH_ENDPOINT:-https://localhost:55000} \
+	TF_ACC=1 WAZUH_ACC_CLUSTER=$(WAZUH_CLUSTER) WAZUH_ENDPOINT=$${WAZUH_ENDPOINT:-https://localhost:55000} \
 	WAZUH_USER="$${WAZUH_USER:-$(ACC_USER)}" WAZUH_PASSWORD="$${WAZUH_PASSWORD:-$(ACC_PASSWORD)}" \
 	TF_CLI_CONFIG_FILE="$$(scripts/tf-test-mirror.sh "$(TF_TEST_MIRROR_DIR)")" \
 		go test ./internal/ -v -count=1 -timeout 60m -run '^TestAcc'

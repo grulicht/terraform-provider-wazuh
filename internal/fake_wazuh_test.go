@@ -21,6 +21,7 @@ import (
 // envelope with error 1415, and stored XML re-indented.
 type fakeWazuh struct {
 	mu sync.Mutex
+	m  *MockServer
 
 	groups      map[string]string // name -> agent.conf
 	agents      map[string]*fakeAgent
@@ -62,6 +63,7 @@ func newFakeWazuh(m *MockServer) *fakeWazuh {
 		files:  map[string]string{}, nodeConf: map[string]string{"node01": "<ossec_config/>"},
 		tokens: map[string]map[string]any{},
 	}
+	f.m = m
 	m.Fallback(f.serve)
 	return f
 }

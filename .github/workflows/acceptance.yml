@@ -17,12 +17,16 @@ permissions:
 
 jobs:
   acceptance:
-    name: Wazuh ${{ matrix.wazuh }}
+    name: Wazuh ${{ matrix.wazuh }}${{ matrix.cluster && ' cluster' || '' }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         wazuh: ["4.14.11", "5.0.0"]
+        cluster: [""]
+        include:
+          - wazuh: "4.14.11"
+            cluster: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -40,15 +44,15 @@ jobs:
           terraform_wrapper: false
 
       - name: Start the Wazuh manager
-        run: make acc-up WAZUH_VERSION=${{ matrix.wazuh }}
+        run: make acc-up WAZUH_VERSION=${{ matrix.wazuh }} WAZUH_CLUSTER=${{ matrix.cluster }}
 
       - name: Run the acceptance tests
-        run: make testacc WAZUH_VERSION=${{ matrix.wazuh }}
+        run: make testacc WAZUH_VERSION=${{ matrix.wazuh }} WAZUH_CLUSTER=${{ matrix.cluster }}
 
       - name: Manager logs
         if: failure()
-        run: docker compose -p wazuh-acc -f docker/acc/docker-compose.$(echo ${{ matrix.wazuh }} | cut -d. -f1).yml logs --tail 200
+        run: docker compose -p wazuh-acc -f docker/acc/docker-compose.$(echo ${{ matrix.wazuh }} | cut -d. -f1)${{ matrix.cluster && '-cluster' || '' }}.yml logs --tail 200
 
       - name: Stop the Wazuh manager
         if: always()
-        run: make acc-down WAZUH_VERSION=${{ matrix.wazuh }}
+        run: make acc-down WAZUH_VERSION=${{ matrix.wazuh }} WAZUH_CLUSTER=${{ matrix.cluster }}

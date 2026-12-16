@@ -101,7 +101,7 @@ func nodesReady(ctx context.Context, c *APIClient, nodes []string) (bool, string
 			return false, err.Error()
 		}
 		for daemon, s := range status {
-			if s != "running" && s != "stopped" {
+			if s != "running" && s != "running (not ready)" && s != "stopped" {
 				return false, fmt.Sprintf("%s is %s", daemon, s)
 			}
 		}
