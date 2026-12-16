@@ -102,6 +102,18 @@ jobs:
 
       - name: 🧪 Run Terraform E2E tests
         run: |
+          # Restart and reconnect steps leave agent 001 disconnected for a
+          # while; Wazuh refuses requests to an inactive agent (error 1707).
+          wait_agent_active() {
+            for i in $(seq 1 60); do
+              token=$(curl -ksS -u 'wazuh-wui:MyS3cr37P450r.*-' -X POST 'https://localhost:55000/security/user/authenticate?raw=true')
+              status=$(curl -ksS -H "Authorization: Bearer ${token}" 'https://localhost:55000/agents?agents_list=001&select=status' | jq -r '.data.affected_items[0].status // empty')
+              [ "${status}" = "active" ] && return 0
+              sleep 5
+            done
+            echo "agent 001 is not active (${status})"
+            return 1
+          }
           FULL_CYCLE_DIRS=(
             "active_response"
             "cdb_list"
@@ -122,6 +134,7 @@ jobs:
           )
 
           for dir in "${FULL_CYCLE_DIRS[@]}"; do
+            wait_agent_active
             if [ -d "e2e-tests/$dir" ]; then
               echo "▶️ Running full Terraform cycle in e2e-tests/$dir"
               cd "e2e-tests/$dir"
