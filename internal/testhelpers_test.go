@@ -27,6 +27,8 @@ type MockServer struct {
 	version  string
 	logins   int
 	token    string
+	// noCoverage keeps made-up paths of client tests out of the API coverage.
+	noCoverage bool
 	// fallback serves the requests no route matched; it reports whether it
 	// handled the request.
 	fallback func(http.ResponseWriter, *http.Request) bool
@@ -134,6 +136,9 @@ func (m *MockServer) dispatch(w http.ResponseWriter, r *http.Request) {
 	routes := append([]route(nil), m.routes...)
 	version, token := m.version, m.token
 	m.mu.Unlock()
+	if !m.noCoverage {
+		recordAPICall(r.Method, r.URL.Path)
+	}
 
 	if r.Method == http.MethodPost && r.URL.Path == authenticatePath {
 		user, pass, ok := r.BasicAuth()

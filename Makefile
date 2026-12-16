@@ -35,6 +35,8 @@ help:
 	@echo "  docs-generate          Generate docs/ from templates/ (tfplugindocs)"
 	@echo "  docs-generate-check    Fail when docs/ is not what docs-generate produces"
 	@echo "  govulncheck            Scan the provider binary for known vulnerabilities"
+	@echo "  sec                    trivy (dependencies, Docker setups) and govulncheck"
+	@echo "  api-coverage           Check the provider covers the Wazuh API (WAZUH_API_VERSIONS)"
 	@echo ""
 	@echo "Environment:"
 	@echo "  TDIR                   Directory to run Terraform/OpenTofu in (set internally)"
@@ -274,7 +276,28 @@ docs-generate-check: docs-generate
 	fi
 	@echo "docs/ is up to date."
 
+.PHONY: sec
+sec: trivy govulncheck
+
+.PHONY: trivy
+trivy:
+	docker run --rm -v $(CURDIR):/workspace:ro aquasec/trivy:0.69.3 fs --scanners vuln,misconfig --severity CRITICAL,HIGH --exit-code 1 --ignorefile /workspace/.trivyignore /workspace
+
 .PHONY: govulncheck
 govulncheck: build
 	go install golang.org/x/vuln/cmd/govulncheck@latest
 	$(GOBIN)/govulncheck -mode binary terraform-provider-wazuh
+
+# api-coverage checks every operation of the Wazuh API specifications of the
+# supported versions is called by the unit tests or listed in
+# internal/tools/apicoveragelint/ignore.txt with a reason.
+WAZUH_API_VERSIONS ?= 4.14.11 5.0.0
+SPECS_DIR ?= $(CURDIR)/.specs
+
+.PHONY: api-coverage
+api-coverage:
+	scripts/wazuh-specs.sh $(SPECS_DIR) $(WAZUH_API_VERSIONS)
+	WAZUH_API_COVERAGE_OUT=$(CURDIR)/api-calls.txt \
+	TF_CLI_CONFIG_FILE="$$(scripts/tf-test-mirror.sh "$(TF_TEST_MIRROR_DIR)")" \
+		go test ./internal/ -count=1 -timeout 30m >/dev/null
+	go run ./internal/tools/apicoveragelint -calls api-calls.txt $(foreach v,$(WAZUH_API_VERSIONS),$(SPECS_DIR)/spec-v$(v).yaml)

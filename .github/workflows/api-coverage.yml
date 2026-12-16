@@ -1,0 +1,68 @@
+name: Wazuh API coverage
+
+# Checks that every operation of the Wazuh server API is either called by the
+# provider (as recorded by the unit tests) or listed with a reason in
+# internal/tools/apicoveragelint/ignore.txt.
+#
+# Pull requests check the supported versions pinned below, so a Wazuh release
+# never fails an unrelated pull request. The weekly run adds the newest Wazuh
+# release and fails when it added operations: the signal to cover them or to
+# list them.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "0 5 * * 1" # Mondays at 05:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  api-coverage:
+    name: API coverage
+    runs-on: ubuntu-latest
+    env:
+      PINNED_VERSIONS: "4.14.11 5.0.0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: go.sum
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_wrapper: false
+
+      - name: Versions to check
+        env:
+          SCHEDULED: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          versions="${PINNED_VERSIONS}"
+          if [ "${SCHEDULED}" = "true" ]; then
+            latest="$(gh release view --repo wazuh/wazuh --json tagName --jq .tagName)"
+            versions="${versions} ${latest#v}"
+          fi
+          echo "WAZUH_API_VERSIONS=$(echo ${versions} | tr ' ' '\n' | sort -u | tr '\n' ' ')" >>"$GITHUB_ENV"
+
+      - name: Check the API coverage
+        run: |
+          set -o pipefail
+          make api-coverage WAZUH_API_VERSIONS="${WAZUH_API_VERSIONS}" | tee api-coverage.out
+          status=$?
+          {
+            echo "## Wazuh API coverage (${WAZUH_API_VERSIONS})"
+            echo '```'
+            cat api-coverage.out
+            echo '```'
+          } >>"$GITHUB_STEP_SUMMARY"
+          exit $status

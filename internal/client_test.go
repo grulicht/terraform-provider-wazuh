@@ -61,6 +61,7 @@ func TestClient_RetriesDaemonsNotReady(t *testing.T) {
 		}
 		RespondJSON(200, map[string]any{"error": 0})(w, r)
 	})
+	m.noCoverage = true
 	m.On("PUT", "/broken", RespondJSON(500, map[string]any{"title": "Wazuh Error", "detail": "boom", "error": 1000}))
 	m.On("GET", "/flaky", func(w http.ResponseWriter, r *http.Request) {
 		if m.CountRequests("GET", "/flaky") == 1 {
